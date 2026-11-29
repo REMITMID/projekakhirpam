@@ -1,14 +1,19 @@
 package com.example.projekakhirpam.presentation.koleksireferensi
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.projekakhirpam.domain.model.Referensi
 import com.example.projekakhirpam.domain.repository.ReferensiRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 class ReferensiViewModel(private val repository: ReferensiRepository) : ViewModel() {
 
@@ -30,8 +35,6 @@ class ReferensiViewModel(private val repository: ReferensiRepository) : ViewMode
             _isLoading.value = true
             _error.value = null
             try {
-                // Ambil snapshot pertama. Repository demo memakai StateFlow yang
-                // tidak selesai, sehingga collect() membuat loading terus aktif.
                 _referensiList.value = repository.getSemuaReferensi().first()
             } catch (e: Exception) {
                 _error.value = e.message ?: "Gagal memuat data referensi"
@@ -41,10 +44,96 @@ class ReferensiViewModel(private val repository: ReferensiRepository) : ViewMode
         }
     }
 
+    fun uploadPdfFile(bytes: ByteArray, fileName: String, onUploaded: (String?) -> Unit) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+            try {
+                val url = repository.uploadPdfFile(bytes, fileName)
+                onUploaded(url)
+            } catch (e: Exception) {
+                _error.value = "Gagal mengunggah file PDF: ${e.message}"
+                onUploaded(null)
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun simpanReferensiDenganPdf(
+        context: Context,
+        referensi: Referensi,
+        pdfUri: Uri?,
+        pdfFileName: String?,
+        onSaved: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _error.value = null
+            try {
+                var finalFileUrl: String? = referensi.fileUrl
+
+                if (pdfUri != null) {
+                    val fileName = pdfFileName ?: "referensi_${System.currentTimeMillis()}.pdf"
+
+                    val bytes = withContext(Dispatchers.IO) {
+                        try {
+                            context.contentResolver.openInputStream(pdfUri)?.use { it.readBytes() }
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+
+                    if (bytes != null && bytes.isNotEmpty()) {
+                        val uploadedUrl = try {
+                            repository.uploadPdfFile(bytes, fileName)
+                        } catch (_: Exception) {
+                            null
+                        }
+
+                        finalFileUrl = uploadedUrl ?: withContext(Dispatchers.IO) {
+                            try {
+                                val pdfDir = File(context.filesDir, "referensi_pdfs").apply { mkdirs() }
+                                val localFile = File(pdfDir, "${System.currentTimeMillis()}_$fileName")
+                                localFile.outputStream().use { output ->
+                                    output.write(bytes)
+                                }
+                                Uri.fromFile(localFile).toString()
+                            } catch (_: Exception) {
+                                null
+                            }
+                        }
+                    }
+                }
+
+                val itemToSave = referensi.copy(fileUrl = finalFileUrl)
+                if (itemToSave.id == 0) {
+                    repository.tambahReferensi(itemToSave)
+                } else {
+                    repository.updateReferensi(itemToSave)
+                }
+
+                loadReferensi()
+                withContext(Dispatchers.Main) {
+                    onSaved()
+                }
+            } catch (e: Throwable) {
+                val errorMsg = e.message ?: "Gagal menyimpan referensi"
+                _error.value = errorMsg
+                withContext(Dispatchers.Main) {
+                    onError(errorMsg)
+                }
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
     fun hapusReferensi(id: Int) {
         viewModelScope.launch {
             repository.hapusReferensi(id)
-            loadReferensi() // Refresh data setelah dihapus
+            loadReferensi()
         }
     }
 

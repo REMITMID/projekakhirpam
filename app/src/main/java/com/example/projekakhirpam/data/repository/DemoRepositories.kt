@@ -57,9 +57,9 @@ class DemoAktivitasRepository : AktivitasRepository {
 class DemoReferensiRepository : ReferensiRepository {
     private val items = MutableStateFlow(
         listOf(
-            Referensi(1, "demo-user", "Pembelajaran Mobile dengan Jetpack Compose", "Andi Pratama", "2025", "Buku", "https://example.com/compose", "Referensi dasar untuk pengembangan aplikasi Android."),
-            Referensi(2, "demo-user", "Penerapan Supabase pada Aplikasi Akademik", "Siti Rahma", "2024", "Jurnal", "https://example.com/supabase", "Studi integrasi backend untuk aplikasi mahasiswa."),
-            Referensi(3, "demo-user", "Panduan Desain Antarmuka Mobile", "Budi Santoso", "2023", "Web", "https://example.com/ui-mobile", "Kumpulan prinsip desain UI mobile.")
+            Referensi(id = 1, userId = "demo-user", judul = "Pembelajaran Mobile dengan Jetpack Compose", penulis = "Andi Pratama", tahunTerbit = "2025", kategori = "Buku", urlReferensi = "https://example.com/compose", catatan = "Referensi dasar untuk pengembangan aplikasi Android."),
+            Referensi(id = 2, userId = "demo-user", judul = "Penerapan Supabase pada Aplikasi Akademik", penulis = "Siti Rahma", tahunTerbit = "2024", kategori = "Jurnal", urlReferensi = "https://example.com/supabase", catatan = "Studi integrasi backend untuk aplikasi mahasiswa."),
+            Referensi(id = 3, userId = "demo-user", judul = "Panduan Desain Antarmuka Mobile", penulis = "Budi Santoso", tahunTerbit = "2023", kategori = "Web", urlReferensi = "https://example.com/ui-mobile", catatan = "Kumpulan prinsip desain UI mobile.")
         )
     )
 
@@ -74,6 +74,9 @@ class DemoReferensiRepository : ReferensiRepository {
     }
     override suspend fun hapusReferensi(id: Int) {
         items.value = items.value.filterNot { it.id == id }
+    }
+    override suspend fun uploadPdfFile(bytes: ByteArray, fileName: String): String {
+        return "https://example.com/demo_$fileName"
     }
 }
 

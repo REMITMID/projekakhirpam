@@ -6,6 +6,7 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.SerialName
@@ -13,6 +14,18 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 private data class ReferensiInsertDto(
+    @SerialName("user_id") val userId: String,
+    @SerialName("judul") val judul: String,
+    @SerialName("penulis") val penulis: String,
+    @SerialName("tahun_terbit") val tahunTerbit: String,
+    @SerialName("kategori") val kategori: String,
+    @SerialName("url_referensi") val urlReferensi: String,
+    @SerialName("file_url") val fileUrl: String? = null,
+    @SerialName("catatan") val catatan: String
+)
+
+@Serializable
+private data class ReferensiInsertDtoWithoutFileUrl(
     @SerialName("user_id") val userId: String,
     @SerialName("judul") val judul: String,
     @SerialName("penulis") val penulis: String,
@@ -29,6 +42,17 @@ class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiR
     private fun getUserId(): String {
         return supabase.auth.currentUserOrNull()?.id
             ?: throw IllegalStateException("Pengguna belum login. Sesi tidak ditemukan.")
+    }
+
+    override suspend fun uploadPdfFile(bytes: ByteArray, fileName: String): String {
+        val userId = getUserId()
+        val sanitizedFileName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+        val path = "$userId/${System.currentTimeMillis()}_$sanitizedFileName"
+        val bucket = supabase.storage["referensi_pdf"]
+        bucket.upload(path, bytes) {
+            upsert = true
+        }
+        return bucket.publicUrl(path)
     }
 
     override suspend fun getSemuaReferensi(): Flow<List<Referensi>> = flow {
@@ -56,16 +80,34 @@ class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiR
 
     override suspend fun tambahReferensi(referensi: Referensi) {
         val userId = getUserId()
-        val dto = ReferensiInsertDto(
-            userId = userId,
-            judul = referensi.judul,
-            penulis = referensi.penulis,
-            tahunTerbit = referensi.tahunTerbit,
-            kategori = referensi.kategori,
-            urlReferensi = referensi.urlReferensi,
-            catatan = referensi.catatan
-        )
-        table.insert(dto)
+        try {
+            val dto = ReferensiInsertDto(
+                userId = userId,
+                judul = referensi.judul,
+                penulis = referensi.penulis,
+                tahunTerbit = referensi.tahunTerbit,
+                kategori = referensi.kategori,
+                urlReferensi = referensi.urlReferensi,
+                fileUrl = referensi.fileUrl,
+                catatan = referensi.catatan
+            )
+            table.insert(dto)
+        } catch (e: Exception) {
+            if (e.message?.contains("file_url") == true) {
+                val fallbackDto = ReferensiInsertDtoWithoutFileUrl(
+                    userId = userId,
+                    judul = referensi.judul,
+                    penulis = referensi.penulis,
+                    tahunTerbit = referensi.tahunTerbit,
+                    kategori = referensi.kategori,
+                    urlReferensi = referensi.urlReferensi,
+                    catatan = referensi.catatan
+                )
+                table.insert(fallbackDto)
+            } else {
+                throw e
+            }
+        }
     }
 
     override suspend fun updateReferensi(referensi: Referensi) {

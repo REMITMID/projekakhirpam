@@ -9,4 +9,5 @@ interface ReferensiRepository {
     suspend fun tambahReferensi(referensi: Referensi)
     suspend fun updateReferensi(referensi: Referensi)
     suspend fun hapusReferensi(id: Int)
+    suspend fun uploadPdfFile(bytes: ByteArray, fileName: String): String
 }

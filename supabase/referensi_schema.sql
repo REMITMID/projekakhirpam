@@ -8,9 +8,13 @@ CREATE TABLE IF NOT EXISTS koleksi_referensi (
     tahun_terbit TEXT NOT NULL,
     kategori TEXT NOT NULL,
     url_referensi TEXT NOT NULL,
+    file_url TEXT,
     catatan TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Jika tabel sudah dibuat sebelumnya, tambahkan kolom file_url:
+-- ALTER TABLE koleksi_referensi ADD COLUMN IF NOT EXISTS file_url TEXT;
 
 -- Mengaktifkan Row Level Security (RLS) untuk keamanan data per pengguna
 ALTER TABLE koleksi_referensi ENABLE ROW LEVEL SECURITY;
@@ -19,3 +23,8 @@ CREATE POLICY "Pengguna dapat mengelola referensi sendiri"
     ON koleksi_referensi FOR ALL
     USING (auth.uid() = user_id)
     WITH CHECK (auth.uid() = user_id);
+
+-- SETUP SUPABASE STORAGE BUCKET:
+-- 1. Buka Supabase Dashboard -> Storage -> Create a new bucket
+-- 2. Beri nama bucket: referensi_pdf
+-- 3. Centang "Public bucket" (agar URL file PDF dapat diakses/diunduh oleh aplikasi)

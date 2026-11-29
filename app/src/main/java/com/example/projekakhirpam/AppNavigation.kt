@@ -1,5 +1,6 @@
 package com.example.projekakhirpam
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import com.example.projekakhirpam.presentation.catatan.CatatanFeatureScreen
 import com.example.projekakhirpam.presentation.catatan.RecentCatatanStore
 import com.example.projekakhirpam.presentation.home.HomeScreen
 import com.example.projekakhirpam.presentation.home.MoreFeaturesScreen
+import com.example.projekakhirpam.presentation.koleksireferensi.PdfViewerScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiDetailScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiFormScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiListScreen
@@ -201,7 +203,21 @@ fun AppNavigation(
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToEdit = { editId ->
                         navController.navigate("referensi_form?id=$editId")
+                    },
+                    onOpenPdf = { url, title ->
+                        val encodedUrl = Uri.encode(url)
+                        val encodedTitle = Uri.encode(title)
+                        navController.navigate("referensi_pdf_viewer?url=$encodedUrl&title=$encodedTitle")
                     }
+                )
+            }
+            composable("referensi_pdf_viewer?url={url}&title={title}") { backStackEntry ->
+                val url = backStackEntry.arguments?.getString("url").orEmpty()
+                val title = backStackEntry.arguments?.getString("title").orEmpty()
+                PdfViewerScreen(
+                    pdfUrl = url,
+                    title = title,
+                    onBackClick = { navController.popBackStack() }
                 )
             }
             composable("referensi_form?id={id}") { backStackEntry ->
