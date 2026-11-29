@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 data class CatatanUiState(
     val semester: Int = 1,
     val mataKuliah: List<MataKuliahCatatan> = emptyList(),
+    val semesterMataKuliahMap: Map<Int, List<MataKuliahCatatan>> = emptyMap(),
     val pertemuan: List<PertemuanCatatan> = emptyList(),
     val catatan: List<CatatanAkademik> = emptyList(),
     val loading: Boolean = false,
@@ -54,9 +55,22 @@ class CatatanViewModel(
             catatan = emptyList()
         )
 
+        val mkList = repo.mataKuliah(semester)
+        val currentMap = _ui.value.semesterMataKuliahMap.toMutableMap()
+        currentMap[semester] = mkList
+
         _ui.value = _ui.value.copy(
-            mataKuliah = repo.mataKuliah(semester)
+            mataKuliah = mkList,
+            semesterMataKuliahMap = currentMap
         )
+    }
+
+    fun loadAllSemestersMataKuliah(maxSem: Int) = task {
+        val map = mutableMapOf<Int, List<MataKuliahCatatan>>()
+        for (sem in 1..maxSem) {
+            map[sem] = repo.mataKuliah(sem)
+        }
+        _ui.value = _ui.value.copy(semesterMataKuliahMap = map)
     }
 
     // MATA KULIAH
@@ -74,8 +88,13 @@ class CatatanViewModel(
             nama
         )
 
+        val mkList = repo.mataKuliah(ui.value.semester)
+        val currentMap = _ui.value.semesterMataKuliahMap.toMutableMap()
+        currentMap[ui.value.semester] = mkList
+
         _ui.value = _ui.value.copy(
-            mataKuliah = repo.mataKuliah(ui.value.semester)
+            mataKuliah = mkList,
+            semesterMataKuliahMap = currentMap
         )
 
         selesai()
@@ -87,8 +106,13 @@ class CatatanViewModel(
     ) = task {
         repo.hapusMataKuliah(id)
 
+        val mkList = repo.mataKuliah(ui.value.semester)
+        val currentMap = _ui.value.semesterMataKuliahMap.toMutableMap()
+        currentMap[ui.value.semester] = mkList
+
         _ui.value = _ui.value.copy(
-            mataKuliah = repo.mataKuliah(ui.value.semester)
+            mataKuliah = mkList,
+            semesterMataKuliahMap = currentMap
         )
 
         selesai()
@@ -153,9 +177,13 @@ class CatatanViewModel(
         val pertemuan = repo.pertemuan(mataKuliahId)
         val catatan = repo.catatan(pertemuanId)
 
+        val currentMap = _ui.value.semesterMataKuliahMap.toMutableMap()
+        currentMap[semester] = mataKuliah
+
         _ui.value = _ui.value.copy(
             semester = semester,
             mataKuliah = mataKuliah,
+            semesterMataKuliahMap = currentMap,
             pertemuan = pertemuan,
             catatan = catatan
         )
