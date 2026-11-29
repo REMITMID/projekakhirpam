@@ -155,13 +155,11 @@ fun CatatanFeatureScreen(
                             "semester" -> "Catatan Akademik"
                             "matkul" -> mataKuliahNama.ifBlank { "Semester ${state.semester}" }
                             "pertemuan" -> mataKuliahNama.ifBlank { "Pertemuan Kuliah" }
-                            "catatan" -> "Notes - $mataKuliahNama (P.$pertemuanNomor)"
+                            "catatan" -> "Notes"
                             else -> if (catatanEditId == null) "Halaman Baru" else "Edit Catatan"
                         },
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Bold
                     )
                 },
                 navigationIcon = {
@@ -203,6 +201,33 @@ fun CatatanFeatureScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
+            // Compact breadcrumb pill
+            Surface(
+                shape = MaterialTheme.shapes.extraSmall,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Catatan", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (page != "semester") {
+                        Text("/", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.outline)
+                        Text("Sem ${state.semester}", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (page == "pertemuan" || page == "catatan" || page == "form") {
+                        Text("/", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.outline)
+                        Text(mataKuliahNama, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (page == "catatan" || page == "form") {
+                        Text("/", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.outline)
+                        Text("P.$pertemuanNomor", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
             if (state.loading) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth().height(2.dp).padding(bottom = 2.dp)
@@ -216,7 +241,7 @@ fun CatatanFeatureScreen(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -479,7 +504,7 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // DAFTAR CATATAN
+                // DAFTAR CATATAN (Search bar diperbaiki tanpa fixed height agar teks tidak terpotong)
                 // =========================
                 "catatan" -> {
                     Column(
@@ -498,8 +523,9 @@ fun CatatanFeatureScreen(
                                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
                                 singleLine = true,
                                 shape = MaterialTheme.shapes.small,
+                                textStyle = MaterialTheme.typography.bodyMedium,
                                 colors = aksaOutlinedTextFieldColors(),
-                                modifier = Modifier.weight(1f).height(42.dp)
+                                modifier = Modifier.weight(1f)
                             )
 
                             Button(
@@ -509,9 +535,8 @@ fun CatatanFeatureScreen(
                                     isi = ""
                                     page = "form"
                                 },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.height(42.dp)
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                shape = MaterialTheme.shapes.small
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(2.dp))
@@ -590,7 +615,7 @@ fun CatatanFeatureScreen(
                                                 hapusId = catatan.id
                                                 dialog = "hapus_catatan"
                                             },
-                                            modifier = Modifier.size(24.dp)
+                                            modifier = Modifier.size(28.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Delete,
