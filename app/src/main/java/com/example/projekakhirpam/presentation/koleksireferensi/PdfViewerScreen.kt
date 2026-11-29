@@ -1,6 +1,5 @@
 package com.example.projekakhirpam.presentation.koleksireferensi
 
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -12,7 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -107,23 +105,6 @@ fun PdfViewerScreen(
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                     }
-                },
-                actions = {
-                    if (pdfUrl.isNotBlank()) {
-                        IconButton(onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(pdfUrl))
-                            intent.setDataAndType(Uri.parse(pdfUrl), "application/pdf")
-                            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(pdfUrl))
-                                context.startActivity(browserIntent)
-                            }
-                        }) {
-                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Buka Eksternal")
-                        }
-                    }
                 }
             )
         }
@@ -144,25 +125,14 @@ fun PdfViewerScreen(
                     Text("Memuat file PDF...", style = MaterialTheme.typography.bodyMedium)
                 }
 
-                errorMessage != null -> Column(
+                errorMessage != null -> Text(
+                    text = errorMessage ?: "Gagal memuat PDF",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = errorMessage ?: "Gagal memuat PDF",
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Button(onClick = {
-                        val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(pdfUrl))
-                        context.startActivity(browserIntent)
-                    }) {
-                        Text("Buka di Browser / PDF Viewer")
-                    }
-                }
+                        .padding(24.dp)
+                )
 
                 pageBitmaps.isNotEmpty() -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
