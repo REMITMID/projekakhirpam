@@ -246,7 +246,7 @@ fun CatatanFeatureScreen(
             when (page) {
 
                 // =========================
-                // HALAMAN SEMESTER (Dengan Opsi Hapus Semester)
+                // HALAMAN SEMESTER (Swipe-to-Delete Professional Card)
                 // =========================
                 "semester" -> {
                     Column(
@@ -288,11 +288,11 @@ fun CatatanFeatureScreen(
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                             contentPadding = PaddingValues(bottom = 24.dp)
                         ) {
-                            items((1..maxSemester).toList()) { semester ->
+                            items((1..maxSemester).toList(), key = { it }) { semester ->
                                 val cardColor = semesterCardColors[(semester - 1) % semesterCardColors.size]
                                 val subjects = state.semesterMataKuliahMap[semester] ?: emptyList()
 
-                                ModernSemesterSplitCard(
+                                ModernSemesterSwipeCard(
                                     semester = semester,
                                     subjects = subjects,
                                     cardColor = cardColor,
@@ -740,7 +740,7 @@ fun CatatanFeatureScreen(
     }
 
     // =========================
-    // DIALOG KONFIRMASI
+    // DIALOG KONFIRMASI (Tombol Hapus Berwarna Merah dan Teks Putih)
     // =========================
     if (dialog.isNotEmpty()) {
         val kind = dialog
@@ -851,9 +851,12 @@ fun CatatanFeatureScreen(
                         }
                     },
                     shape = MaterialTheme.shapes.small,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = Color.White
+                    )
                 ) {
-                    Text("Hapus")
+                    Text("Hapus", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -866,10 +869,11 @@ fun CatatanFeatureScreen(
 }
 
 // =========================
-// KOMPONEN MODERN SEMESTER SPLIT CARD (Dengan Tombol Hapus Semester)
+// KOMPONEN MODERN SEMESTER SWIPE-TO-DELETE CARD
 // =========================
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ModernSemesterSplitCard(
+private fun ModernSemesterSwipeCard(
     semester: Int,
     subjects: List<MataKuliahCatatan>,
     cardColor: Color,
@@ -877,27 +881,59 @@ private fun ModernSemesterSplitCard(
     onSubjectClick: (MataKuliahCatatan) -> Unit,
     onDeleteSemester: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = cardColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { dismissValue ->
+            if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
+                onDeleteSemester()
+                false // Reset card position until confirmed in dialog
+            } else {
+                false
+            }
+        }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            Box(
                 modifier = Modifier
-                    .weight(0.38f)
-                    .clickable(onClick = onSemesterClick)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.error, shape = MaterialTheme.shapes.large)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.CenterEnd
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Hapus", color = Color.White, fontWeight = FontWeight.Bold)
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Hapus Semester",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = cardColor),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(0.38f)
+                        .clickable(onClick = onSemesterClick)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         "Semester $semester",
@@ -905,83 +941,72 @@ private fun ModernSemesterSplitCard(
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
-                    IconButton(
-                        onClick = onDeleteSemester,
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Hapus Semester",
-                            tint = Color.White.copy(alpha = 0.8f),
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                }
-                Text(
-                    "${subjects.size} Matkul",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f)
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(90.dp)
-                    .background(Color.White.copy(alpha = 0.3f))
-            )
-
-            Column(
-                modifier = Modifier
-                    .weight(0.62f)
-                    .background(Color.Black.copy(alpha = 0.12f))
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (subjects.isEmpty()) {
                     Text(
-                        "Belum ada mata kuliah",
+                        "${subjects.size} Matkul",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onSemesterClick)
-                            .padding(vertical = 8.dp)
+                        color = Color.White.copy(alpha = 0.85f)
                     )
-                } else {
-                    subjects.take(3).forEach { sub ->
-                        Row(
+                }
+
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(90.dp)
+                        .background(Color.White.copy(alpha = 0.3f))
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(0.62f)
+                        .background(Color.Black.copy(alpha = 0.12f))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (subjects.isEmpty()) {
+                        Text(
+                            "Belum ada mata kuliah",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.7f),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onSubjectClick(sub) }
-                                .padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                                .clickable(onClick = onSemesterClick)
+                                .padding(vertical = 8.dp)
+                        )
+                    } else {
+                        subjects.take(3).forEach { sub ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onSubjectClick(sub) }
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    sub.nama,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Icon(
+                                    imageVector = Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = Color.White.copy(alpha = 0.8f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                        if (subjects.size > 3) {
                             Text(
-                                sub.nama,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint = Color.White.copy(alpha = 0.8f),
-                                modifier = Modifier.size(16.dp)
+                                "+ ${subjects.size - 3} lainnya...",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.85f),
+                                modifier = Modifier.clickable(onClick = onSemesterClick).padding(top = 2.dp)
                             )
                         }
-                    }
-                    if (subjects.size > 3) {
-                        Text(
-                            "+ ${subjects.size - 3} lainnya...",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.85f),
-                            modifier = Modifier.clickable(onClick = onSemesterClick).padding(top = 2.dp)
-                        )
                     }
                 }
             }
