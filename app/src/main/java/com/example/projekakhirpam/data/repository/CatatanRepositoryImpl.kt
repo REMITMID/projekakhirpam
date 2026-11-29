@@ -54,6 +54,21 @@ class CatatanRepositoryImpl(
             )
     }
 
+    override suspend fun updateMataKuliah(
+        id: String,
+        nama: String
+    ) {
+        client.from("mata_kuliah")
+            .update(
+                mapOf("nama" to nama.trim())
+            ) {
+                filter {
+                    eq("id", id)
+                    eq("user_id", uid())
+                }
+            }
+    }
+
     override suspend fun hapusMataKuliah(
         id: String
     ) {
@@ -98,6 +113,21 @@ class CatatanRepositoryImpl(
                     nomor = nomor
                 )
             )
+    }
+
+    override suspend fun updatePertemuan(
+        id: String,
+        nomor: Int
+    ) {
+        client.from("catatan_pertemuan")
+            .update(
+                mapOf("nomor" to nomor)
+            ) {
+                filter {
+                    eq("id", id)
+                    eq("user_id", uid())
+                }
+            }
     }
 
     override suspend fun hapusPertemuan(

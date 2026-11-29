@@ -100,6 +100,29 @@ class CatatanViewModel(
         selesai()
     }
 
+    fun updateMataKuliah(
+        id: String,
+        nama: String,
+        selesai: () -> Unit
+    ) = task {
+        require(nama.isNotBlank()) {
+            "Nama mata kuliah tidak boleh kosong"
+        }
+
+        repo.updateMataKuliah(id, nama)
+
+        val mkList = repo.mataKuliah(ui.value.semester)
+        val currentMap = _ui.value.semesterMataKuliahMap.toMutableMap()
+        currentMap[ui.value.semester] = mkList
+
+        _ui.value = _ui.value.copy(
+            mataKuliah = mkList,
+            semesterMataKuliahMap = currentMap
+        )
+
+        selesai()
+    }
+
     fun hapusMataKuliah(
         id: String,
         selesai: () -> Unit
@@ -144,6 +167,25 @@ class CatatanViewModel(
             mataKuliahId,
             nomor
         )
+
+        _ui.value = _ui.value.copy(
+            pertemuan = repo.pertemuan(mataKuliahId)
+        )
+
+        selesai()
+    }
+
+    fun updatePertemuan(
+        mataKuliahId: String,
+        id: String,
+        nomor: Int,
+        selesai: () -> Unit
+    ) = task {
+        require(nomor > 0) {
+            "Nomor pertemuan harus lebih dari 0"
+        }
+
+        repo.updatePertemuan(id, nomor)
 
         _ui.value = _ui.value.copy(
             pertemuan = repo.pertemuan(mataKuliahId)

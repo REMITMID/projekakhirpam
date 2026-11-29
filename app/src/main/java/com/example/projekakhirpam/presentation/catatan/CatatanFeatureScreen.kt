@@ -77,12 +77,27 @@ fun CatatanFeatureScreen(
     var judul by rememberSaveable { mutableStateOf("") }
     var isi by rememberSaveable { mutableStateOf("") }
     var dialog by remember { mutableStateOf("") }
-    var input by remember { mutableStateOf("") }
+
+    // Input fields untuk dialog tambah/edit
+    var inputSingkatan by remember { mutableStateOf("") }
+    var inputNamaMatkul by remember { mutableStateOf("") }
+    var inputNomorPertemuan by remember { mutableStateOf("") }
+
     var hapusId by remember { mutableStateOf("") }
+    var editId by remember { mutableStateOf("") }
     var semesterHapus by rememberSaveable { mutableIntStateOf(0) }
 
-    // Toggle Mode Edit untuk memunculkan tombol hapus/edit pada card matkul & pertemuan
+    // Pencarian catatan
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+
+    // Toggle Mode Edit untuk memunculkan tombol hapus & edit pada card matkul & pertemuan
     var isEditMode by rememberSaveable { mutableStateOf(false) }
+
+    // Reset isEditMode otomatis saat berpindah halaman (page berubah)
+    LaunchedEffect(page) {
+        isEditMode = false
+        searchQuery = ""
+    }
 
     // Semester count template (default 8, bisa ditambah / dikurangi dinamis)
     var maxSemester by rememberSaveable { mutableIntStateOf(8) }
@@ -326,7 +341,7 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // HALAMAN MATA KULIAH
+                // HALAMAN MATA KULIAH (Dengan Singkatan & Nama Lengkap, Serta Mode Edit)
                 // =========================
                 "matkul" -> {
                     Column(
@@ -346,7 +361,9 @@ fun CatatanFeatureScreen(
                             )
                             Button(
                                 onClick = {
-                                    input = ""
+                                    inputSingkatan = ""
+                                    inputNamaMatkul = ""
+                                    editId = ""
                                     dialog = "tambah_matkul"
                                 },
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
@@ -385,16 +402,28 @@ fun CatatanFeatureScreen(
                                 key = { it.id }
                             ) { mk ->
                                 val cardColor = modernCardColors[Math.abs(mk.nama.hashCode()) % modernCardColors.size]
+                                // Parsing Singkatan dan Nama Lengkap dari format "Singkatan - Nama" atau "Singkatan: Nama"
+                                val parts = mk.nama.split(Regex(" [-:] "), limit = 2)
+                                val singkatan = if (parts.size > 1) parts[0].trim() else mk.nama.take(3).uppercase()
+                                val namaLengkap = if (parts.size > 1) parts[1].trim() else mk.nama
+
                                 ModernSubjectCard(
-                                    title = mk.nama,
+                                    singkatan = singkatan,
+                                    namaLengkap = namaLengkap,
                                     subtitle = "Kelola pertemuan & catatan kuliah",
                                     cardColor = cardColor,
-                                    showDelete = isEditMode,
+                                    showEditControls = isEditMode,
                                     onClick = {
                                         mataKuliahId = mk.id
                                         mataKuliahNama = mk.nama
                                         vm.bukaMataKuliah(mk.id)
                                         page = "pertemuan"
+                                    },
+                                    onEdit = {
+                                        editId = mk.id
+                                        inputSingkatan = singkatan
+                                        inputNamaMatkul = namaLengkap
+                                        dialog = "edit_matkul"
                                     },
                                     onDelete = {
                                         hapusId = mk.id
@@ -407,7 +436,7 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // HALAMAN PERTEMUAN
+                // HALAMAN PERTEMUAN (Dengan Mode Edit)
                 // =========================
                 "pertemuan" -> {
                     Column(
@@ -427,7 +456,8 @@ fun CatatanFeatureScreen(
                             )
                             TextButton(
                                 onClick = {
-                                    input = ""
+                                    inputNomorPertemuan = ""
+                                    editId = ""
                                     dialog = "tambah_pertemuan"
                                 },
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
@@ -458,12 +488,17 @@ fun CatatanFeatureScreen(
                                     title = "Pertemuan ke-${pertemuan.nomor}",
                                     subtitle = "Catatan materi sesi ke-${pertemuan.nomor}",
                                     icon = Icons.Default.Today,
-                                    showDelete = isEditMode,
+                                    showEditControls = isEditMode,
                                     onClick = {
                                         pertemuanId = pertemuan.id
                                         pertemuanNomor = pertemuan.nomor
                                         vm.bukaPertemuan(pertemuan.id)
                                         page = "catatan"
+                                    },
+                                    onEdit = {
+                                        editId = pertemuan.id
+                                        inputNomorPertemuan = pertemuan.nomor.toString()
+                                        dialog = "edit_pertemuan"
                                     },
                                     onDelete = {
                                         hapusId = pertemuan.id
@@ -476,58 +511,57 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // DAFTAR CATATAN
+                // DAFTAR CATATAN (Dengan Fungsi Search Judul Catatan)
                 // =========================
                 "catatan" -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        // Search bar & Tombol Baru
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Surface(
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = { Text("Cari judul catatan...", style = MaterialTheme.typography.bodySmall) },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                singleLine = true,
                                 shape = MaterialTheme.shapes.small,
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier.height(34.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text("List view", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
+                                colors = aksaOutlinedTextFieldColors(),
+                                modifier = Modifier.weight(1f).height(48.dp)
+                            )
 
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = { /* Search */ }, modifier = Modifier.size(34.dp)) {
-                                    Icon(Icons.Default.Search, contentDescription = "Cari", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Button(
-                                    onClick = {
-                                        catatanEditId = null
-                                        judul = ""
-                                        isi = ""
-                                        page = "form"
-                                    },
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                    shape = MaterialTheme.shapes.small,
-                                    modifier = Modifier.height(34.dp)
-                                ) {
-                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    Spacer(Modifier.width(2.dp))
-                                    Text("Baru", style = MaterialTheme.typography.labelMedium)
-                                }
+                            Button(
+                                onClick = {
+                                    catatanEditId = null
+                                    judul = ""
+                                    isi = ""
+                                    page = "form"
+                                },
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.height(48.dp)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(2.dp))
+                                Text("Baru", style = MaterialTheme.typography.labelMedium)
                             }
                         }
 
-                        if (state.catatan.isEmpty()) {
+                        val filteredCatatan = if (searchQuery.isBlank()) {
+                            state.catatan
+                        } else {
+                            state.catatan.filter { it.judul.contains(searchQuery, ignoreCase = true) }
+                        }
+
+                        if (filteredCatatan.isEmpty()) {
                             EmptyMessage(
-                                title = "Belum Ada Catatan",
-                                subtitle = "Ketuk tombol 'Baru' di atas untuk menulis catatan pertama Anda."
+                                title = "Catatan Tidak Ditemukan",
+                                subtitle = if (searchQuery.isBlank()) "Belum ada catatan untuk pertemuan ini." else "Tidak ada catatan dengan judul '$searchQuery'."
                             )
                         }
 
@@ -536,7 +570,7 @@ fun CatatanFeatureScreen(
                             contentPadding = PaddingValues(bottom = 24.dp)
                         ) {
                             items(
-                                state.catatan,
+                                filteredCatatan,
                                 key = { it.id }
                             ) { catatan ->
                                 Column(
@@ -750,11 +784,12 @@ fun CatatanFeatureScreen(
     }
 
     // =========================
-    // DIALOG KONFIRMASI (Tombol Tambah/Hapus Sesuai Konteks dengan Teks Putih)
+    // DIALOG KONFIRMASI (Tambah, Edit, Hapus)
     // =========================
     if (dialog.isNotEmpty()) {
         val kind = dialog
         val isTambah = kind.startsWith("tambah")
+        val isEdit = kind.startsWith("edit")
         val isHapusSemester = kind == "hapus_semester"
 
         AlertDialog(
@@ -764,7 +799,9 @@ fun CatatanFeatureScreen(
                 Text(
                     when (kind) {
                         "tambah_matkul" -> "Tambah Mata Kuliah"
+                        "edit_matkul" -> "Edit Mata Kuliah"
                         "tambah_pertemuan" -> "Tambah Pertemuan"
+                        "edit_pertemuan" -> "Edit Nomor Pertemuan"
                         "hapus_semester" -> "Hapus Semester $semesterHapus"
                         else -> "Konfirmasi Hapus"
                     },
@@ -773,32 +810,39 @@ fun CatatanFeatureScreen(
                 )
             },
             text = {
-                if (isTambah) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = if (kind == "tambah_matkul")
-                                "Masukkan nama mata kuliah baru:"
-                            else
-                                "Masukkan nomor pertemuan (angka):",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        OutlinedTextField(
-                            value = input,
-                            onValueChange = { input = it },
-                            label = {
-                                Text(
-                                    if (kind == "tambah_matkul") "Nama Mata Kuliah" else "Nomor Pertemuan"
-                                )
-                            },
-                            colors = aksaOutlinedTextFieldColors(),
-                            shape = MaterialTheme.shapes.medium,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = if (kind == "tambah_pertemuan") KeyboardType.Number else KeyboardType.Text
-                            ),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                if (isTambah || isEdit) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (kind == "tambah_matkul" || kind == "edit_matkul") {
+                            OutlinedTextField(
+                                value = inputSingkatan,
+                                onValueChange = { inputSingkatan = it },
+                                label = { Text("Singkatan (misal: PBO)") },
+                                singleLine = true,
+                                colors = aksaOutlinedTextFieldColors(),
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = inputNamaMatkul,
+                                onValueChange = { inputNamaMatkul = it },
+                                label = { Text("Nama Lengkap Mata Kuliah") },
+                                singleLine = true,
+                                colors = aksaOutlinedTextFieldColors(),
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        } else {
+                            OutlinedTextField(
+                                value = inputNomorPertemuan,
+                                onValueChange = { inputNomorPertemuan = it },
+                                label = { Text("Nomor Pertemuan (angka)") },
+                                singleLine = true,
+                                colors = aksaOutlinedTextFieldColors(),
+                                shape = MaterialTheme.shapes.medium,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 } else if (isHapusSemester) {
                     Text(
@@ -820,12 +864,24 @@ fun CatatanFeatureScreen(
                     onClick = {
                         when (kind) {
                             "tambah_matkul" -> {
-                                vm.tambahMataKuliah(input) { dialog = "" }
+                                val combinedName = if (inputSingkatan.isNotBlank()) "${inputSingkatan.trim()} - ${inputNamaMatkul.trim()}" else inputNamaMatkul.trim()
+                                vm.tambahMataKuliah(combinedName) { dialog = "" }
+                            }
+                            "edit_matkul" -> {
+                                val combinedName = if (inputSingkatan.isNotBlank()) "${inputSingkatan.trim()} - ${inputNamaMatkul.trim()}" else inputNamaMatkul.trim()
+                                vm.updateMataKuliah(editId, combinedName) { dialog = "" }
                             }
                             "tambah_pertemuan" -> {
                                 vm.tambahPertemuan(
                                     mataKuliahId,
-                                    input.toIntOrNull() ?: 0
+                                    inputNomorPertemuan.toIntOrNull() ?: 0
+                                ) { dialog = "" }
+                            }
+                            "edit_pertemuan" -> {
+                                vm.updatePertemuan(
+                                    mataKuliahId,
+                                    editId,
+                                    inputNomorPertemuan.toIntOrNull() ?: 0
                                 ) { dialog = "" }
                             }
                             "hapus_semester" -> {
@@ -861,12 +917,12 @@ fun CatatanFeatureScreen(
                         }
                     },
                     shape = MaterialTheme.shapes.small,
-                    colors = if (isTambah)
+                    colors = if (isTambah || isEdit)
                         ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White)
                     else
                         ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = Color.White)
                 ) {
-                    Text(if (isTambah) "Tambah" else "Hapus", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(if (isTambah || isEdit) "Simpan" else "Hapus", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -1057,15 +1113,17 @@ private fun EmptyMessage(title: String, subtitle: String) {
 }
 
 // =========================
-// KOMPONEN MODERN MATA KULIAH CARD (Dengan Opsi Tampil Hapus saat Mode Edit)
+// KOMPONEN MODERN MATA KULIAH CARD (Dengan Badge Singkatan & Tombol Edit/Hapus)
 // =========================
 @Composable
 private fun ModernSubjectCard(
-    title: String,
+    singkatan: String,
+    namaLengkap: String,
     subtitle: String,
     cardColor: Color,
-    showDelete: Boolean,
+    showEditControls: Boolean,
     onClick: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(
@@ -1078,16 +1136,30 @@ private fun ModernSubjectCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(18.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            // Badge Singkatan
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = Color.White.copy(alpha = 0.25f)
             ) {
                 Text(
-                    title,
+                    text = singkatan,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    namaLengkap,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
@@ -1105,30 +1177,30 @@ private fun ModernSubjectCard(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = Color.White.copy(alpha = 0.2f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.School,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.padding(10.dp).size(22.dp)
-                    )
-                }
+                if (showEditControls) {
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier.size(32.dp),
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
 
-                if (showDelete) {
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(32.dp),
                         colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Hapus",
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -1138,15 +1210,16 @@ private fun ModernSubjectCard(
 }
 
 // =========================
-// KOMPONEN NOTION-STYLE ROW ITEM (Dengan Opsi Tampil Hapus saat Mode Edit)
+// KOMPONEN NOTION-STYLE ROW ITEM (Dengan Tombol Edit/Hapus saat Mode Edit)
 // =========================
 @Composable
 private fun NotionRowItem(
     title: String,
     subtitle: String? = null,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    showDelete: Boolean,
+    showEditControls: Boolean,
     onClick: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     OutlinedCard(
@@ -1197,7 +1270,19 @@ private fun NotionRowItem(
                 }
             }
 
-            if (showDelete) {
+            if (showEditControls) {
+                IconButton(
+                    onClick = onEdit,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Edit",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+
                 IconButton(
                     onClick = onDelete,
                     modifier = Modifier.size(32.dp)

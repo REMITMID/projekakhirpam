@@ -14,6 +14,11 @@ interface CatatanRepository {
         nama: String
     )
 
+    suspend fun updateMataKuliah(
+        id: String,
+        nama: String
+    )
+
     suspend fun hapusMataKuliah(
         id: String
     )
@@ -25,6 +30,11 @@ interface CatatanRepository {
 
     suspend fun tambahPertemuan(
         mataKuliahId: String,
+        nomor: Int
+    )
+
+    suspend fun updatePertemuan(
+        id: String,
         nomor: Int
     )
 

@@ -101,6 +101,12 @@ class DemoCatatanRepository : CatatanRepository {
     override suspend fun tambahMataKuliah(semester: Int, nama: String) {
         mataKuliah.add(MataKuliahCatatan(UUID.randomUUID().toString(), semester, nama.trim()))
     }
+    override suspend fun updateMataKuliah(id: String, nama: String) {
+        val index = mataKuliah.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            mataKuliah[index] = mataKuliah[index].copy(nama = nama.trim())
+        }
+    }
     override suspend fun hapusMataKuliah(id: String) {
         mataKuliah.removeAll { it.id == id }
         val meetingIds = pertemuan.filter { it.mataKuliahId == id }.map { it.id }.toSet()
@@ -110,6 +116,12 @@ class DemoCatatanRepository : CatatanRepository {
     override suspend fun pertemuan(mataKuliahId: String) = pertemuan.filter { it.mataKuliahId == mataKuliahId }
     override suspend fun tambahPertemuan(mataKuliahId: String, nomor: Int) {
         pertemuan.add(PertemuanCatatan(UUID.randomUUID().toString(), mataKuliahId, nomor))
+    }
+    override suspend fun updatePertemuan(id: String, nomor: Int) {
+        val index = pertemuan.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            pertemuan[index] = pertemuan[index].copy(nomor = nomor)
+        }
     }
     override suspend fun hapusPertemuan(id: String) {
         pertemuan.removeAll { it.id == id }
