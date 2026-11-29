@@ -233,12 +233,13 @@ fun CatatanFeatureScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 
             if (state.loading) {
                 LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
                 )
             }
 
@@ -246,7 +247,7 @@ fun CatatanFeatureScreen(
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -341,7 +342,7 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // HALAMAN MATA KULIAH (Dengan Singkatan & Nama Lengkap, Serta Mode Edit)
+                // HALAMAN MATA KULIAH
                 // =========================
                 "matkul" -> {
                     Column(
@@ -402,7 +403,6 @@ fun CatatanFeatureScreen(
                                 key = { it.id }
                             ) { mk ->
                                 val cardColor = modernCardColors[Math.abs(mk.nama.hashCode()) % modernCardColors.size]
-                                // Parsing Singkatan dan Nama Lengkap dari format "Singkatan - Nama" atau "Singkatan: Nama"
                                 val parts = mk.nama.split(Regex(" [-:] "), limit = 2)
                                 val singkatan = if (parts.size > 1) parts[0].trim() else mk.nama.take(3).uppercase()
                                 val namaLengkap = if (parts.size > 1) parts[1].trim() else mk.nama
@@ -436,7 +436,7 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // HALAMAN PERTEMUAN (Dengan Mode Edit)
+                // HALAMAN PERTEMUAN
                 // =========================
                 "pertemuan" -> {
                     Column(
@@ -511,14 +511,14 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // DAFTAR CATATAN (Dengan Fungsi Search Judul Catatan)
+                // DAFTAR CATATAN (Search Berfungsi Sesuai Permintaan)
                 // =========================
                 "catatan" -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // Search bar & Tombol Baru
+                        Spacer(Modifier.height(2.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -642,7 +642,7 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // FORM / EDITOR CATATAN
+                // FORM / EDITOR CATATAN (Tanpa Tumpang Tindih Header)
                 // =========================
                 "form" -> {
                     Column(
@@ -651,9 +651,11 @@ fun CatatanFeatureScreen(
                             .weight(1f),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        Spacer(Modifier.height(2.dp))
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 4.dp)
                         ) {
                             Surface(
                                 shape = MaterialTheme.shapes.small,
@@ -1113,7 +1115,7 @@ private fun EmptyMessage(title: String, subtitle: String) {
 }
 
 // =========================
-// KOMPONEN MODERN MATA KULIAH CARD (Dengan Badge Singkatan & Tombol Edit/Hapus)
+// KOMPONEN MODERN MATA KULIAH CARD
 // =========================
 @Composable
 private fun ModernSubjectCard(
@@ -1140,7 +1142,6 @@ private fun ModernSubjectCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Badge Singkatan
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = Color.White.copy(alpha = 0.25f)
@@ -1210,7 +1211,7 @@ private fun ModernSubjectCard(
 }
 
 // =========================
-// KOMPONEN NOTION-STYLE ROW ITEM (Dengan Tombol Edit/Hapus saat Mode Edit)
+// KOMPONEN NOTION-STYLE ROW ITEM
 // =========================
 @Composable
 private fun NotionRowItem(
