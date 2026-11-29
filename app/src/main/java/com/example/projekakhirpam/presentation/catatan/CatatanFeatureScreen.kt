@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatUnderlined
@@ -79,6 +80,9 @@ fun CatatanFeatureScreen(
     var input by remember { mutableStateOf("") }
     var hapusId by remember { mutableStateOf("") }
     var semesterHapus by rememberSaveable { mutableIntStateOf(0) }
+
+    // Toggle Mode Edit untuk memunculkan tombol hapus/edit pada card matkul & pertemuan
+    var isEditMode by rememberSaveable { mutableStateOf(false) }
 
     // Semester count template (default 8, bisa ditambah / dikurangi dinamis)
     var maxSemester by rememberSaveable { mutableIntStateOf(8) }
@@ -192,9 +196,13 @@ fun CatatanFeatureScreen(
                     }
                 },
                 actions = {
-                    if (page == "catatan" || page == "matkul" || page == "pertemuan") {
-                        IconButton(onClick = { /* Opsi tambahan */ }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "Opsi")
+                    if (page == "matkul" || page == "pertemuan") {
+                        IconButton(onClick = { isEditMode = !isEditMode }) {
+                            Icon(
+                                imageVector = if (isEditMode) Icons.Default.Edit else Icons.Default.MoreVert,
+                                contentDescription = "Mode Edit",
+                                tint = if (isEditMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 },
@@ -246,7 +254,7 @@ fun CatatanFeatureScreen(
             when (page) {
 
                 // =========================
-                // HALAMAN SEMESTER (Swipe-to-Delete Professional Card)
+                // HALAMAN SEMESTER
                 // =========================
                 "semester" -> {
                     Column(
@@ -331,10 +339,10 @@ fun CatatanFeatureScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Mata Kuliah Semester ${state.semester}",
+                                "Mata Kuliah Semester ${state.semester}" + if (isEditMode) " (Mode Edit)" else "",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isEditMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Button(
                                 onClick = {
@@ -381,6 +389,7 @@ fun CatatanFeatureScreen(
                                     title = mk.nama,
                                     subtitle = "Kelola pertemuan & catatan kuliah",
                                     cardColor = cardColor,
+                                    showDelete = isEditMode,
                                     onClick = {
                                         mataKuliahId = mk.id
                                         mataKuliahNama = mk.nama
@@ -411,10 +420,10 @@ fun CatatanFeatureScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Daftar Pertemuan",
+                                "Daftar Pertemuan" + if (isEditMode) " (Mode Edit)" else "",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isEditMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             TextButton(
                                 onClick = {
@@ -449,6 +458,7 @@ fun CatatanFeatureScreen(
                                     title = "Pertemuan ke-${pertemuan.nomor}",
                                     subtitle = "Catatan materi sesi ke-${pertemuan.nomor}",
                                     icon = Icons.Default.Today,
+                                    showDelete = isEditMode,
                                     onClick = {
                                         pertemuanId = pertemuan.id
                                         pertemuanNomor = pertemuan.nomor
@@ -740,7 +750,7 @@ fun CatatanFeatureScreen(
     }
 
     // =========================
-    // DIALOG KONFIRMASI (Tombol Hapus Berwarna Merah dan Teks Putih)
+    // DIALOG KONFIRMASI (Tombol Tambah/Hapus Sesuai Konteks dengan Teks Putih)
     // =========================
     if (dialog.isNotEmpty()) {
         val kind = dialog
@@ -851,12 +861,12 @@ fun CatatanFeatureScreen(
                         }
                     },
                     shape = MaterialTheme.shapes.small,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = Color.White
-                    )
+                    colors = if (isTambah)
+                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White)
+                    else
+                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = Color.White)
                 ) {
-                    Text("Hapus", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(if (isTambah) "Tambah" else "Hapus", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -885,7 +895,7 @@ private fun ModernSemesterSwipeCard(
         confirmValueChange = { dismissValue ->
             if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
                 onDeleteSemester()
-                false // Reset card position until confirmed in dialog
+                false
             } else {
                 false
             }
@@ -1047,13 +1057,14 @@ private fun EmptyMessage(title: String, subtitle: String) {
 }
 
 // =========================
-// KOMPONEN MODERN MATA KULIAH CARD
+// KOMPONEN MODERN MATA KULIAH CARD (Dengan Opsi Tampil Hapus saat Mode Edit)
 // =========================
 @Composable
 private fun ModernSubjectCard(
     title: String,
     subtitle: String,
     cardColor: Color,
+    showDelete: Boolean,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -1108,16 +1119,18 @@ private fun ModernSubjectCard(
                     )
                 }
 
-                IconButton(
-                    onClick = onDelete,
-                    modifier = Modifier.size(36.dp),
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White.copy(alpha = 0.9f))
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Hapus",
-                        modifier = Modifier.size(18.dp)
-                    )
+                if (showDelete) {
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(36.dp),
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Hapus",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
@@ -1125,13 +1138,14 @@ private fun ModernSubjectCard(
 }
 
 // =========================
-// KOMPONEN NOTION-STYLE ROW ITEM
+// KOMPONEN NOTION-STYLE ROW ITEM (Dengan Opsi Tampil Hapus saat Mode Edit)
 // =========================
 @Composable
 private fun NotionRowItem(
     title: String,
     subtitle: String? = null,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    showDelete: Boolean,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -1183,16 +1197,18 @@ private fun NotionRowItem(
                 }
             }
 
-            IconButton(
-                onClick = onDelete,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = "Hapus",
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(16.dp)
-                )
+            if (showDelete) {
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Hapus",
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
         }
     }
