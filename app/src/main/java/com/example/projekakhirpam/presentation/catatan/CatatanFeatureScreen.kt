@@ -149,56 +149,17 @@ fun CatatanFeatureScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Catatan",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (page != "semester") {
-                                Text("/", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
-                                Text(
-                                    "Semester ${state.semester}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (page == "pertemuan" || page == "catatan" || page == "form") {
-                                Text("/", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
-                                Text(
-                                    mataKuliahNama,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            if (page == "catatan" || page == "form") {
-                                Text("/", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.outline)
-                                Text(
-                                    "P.$pertemuanNomor",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                        Text(
-                            when (page) {
-                                "semester" -> "Buku Catatan Akademik"
-                                "matkul" -> mataKuliahNama.ifBlank { "Mata Kuliah Semester ${state.semester}" }
-                                "pertemuan" -> "Pertemuan Kuliah"
-                                "catatan" -> "Daftar Catatan"
-                                else -> if (catatanEditId == null) "Halaman Baru" else "Edit Catatan"
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Text(
+                        when (page) {
+                            "semester" -> "Catatan Akademik"
+                            "matkul" -> mataKuliahNama.ifBlank { "Semester ${state.semester}" }
+                            "pertemuan" -> mataKuliahNama.ifBlank { "Pertemuan Kuliah" }
+                            "catatan" -> "Notes"
+                            else -> if (catatanEditId == null) "Halaman Baru" else "Edit Catatan"
+                        },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
                 },
                 navigationIcon = {
                     if (page != "semester") {
@@ -236,6 +197,33 @@ fun CatatanFeatureScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+
+            // Breadcrumb info pill / path at top of content to avoid any overlap
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Catatan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (page != "semester") {
+                        Text("/", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text("Sem ${state.semester}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (page == "pertemuan" || page == "catatan" || page == "form") {
+                        Text("/", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(mataKuliahNama, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (page == "catatan" || page == "form") {
+                        Text("/", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text("P.$pertemuanNomor", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
 
             if (state.loading) {
                 LinearProgressIndicator(
@@ -277,7 +265,6 @@ fun CatatanFeatureScreen(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Spacer(Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -350,7 +337,6 @@ fun CatatanFeatureScreen(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Spacer(Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -445,7 +431,6 @@ fun CatatanFeatureScreen(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Spacer(Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -514,14 +499,13 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // DAFTAR CATATAN (Dengan Spacing Bersih di Bawah TopAppBar)
+                // DAFTAR CATATAN
                 // =========================
                 "catatan" -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Spacer(Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -645,7 +629,7 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // FORM / EDITOR CATATAN (Dengan Spacing Aman dari TopAppBar)
+                // FORM / EDITOR CATATAN
                 // =========================
                 "form" -> {
                     Column(
@@ -654,11 +638,10 @@ fun CatatanFeatureScreen(
                             .weight(1f),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Spacer(Modifier.height(8.dp))
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(bottom = 4.dp)
+                            modifier = Modifier.padding(top = 4.dp)
                         ) {
                             Surface(
                                 shape = MaterialTheme.shapes.small,
