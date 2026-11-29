@@ -13,9 +13,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatItalic
+import androidx.compose.material.icons.filled.FormatUnderlined
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.*
 import com.example.projekakhirpam.presentation.components.aksaOutlinedTextFieldColors
@@ -71,8 +78,9 @@ fun CatatanFeatureScreen(
     var dialog by remember { mutableStateOf("") }
     var input by remember { mutableStateOf("") }
     var hapusId by remember { mutableStateOf("") }
+    var semesterHapus by rememberSaveable { mutableIntStateOf(0) }
 
-    // Semester count template (default 8, bisa ditambah dinamis)
+    // Semester count template (default 8, bisa ditambah / dikurangi dinamis)
     var maxSemester by rememberSaveable { mutableIntStateOf(8) }
 
     // Muat mata kuliah untuk semua semester pada awal atau saat maxSemester bertambah
@@ -165,8 +173,8 @@ fun CatatanFeatureScreen(
                                 "semester" -> "Buku Catatan Akademik"
                                 "matkul" -> mataKuliahNama.ifBlank { "Mata Kuliah Semester ${state.semester}" }
                                 "pertemuan" -> "Pertemuan Kuliah"
-                                "catatan" -> "Daftar Catatan & Materi"
-                                else -> if (catatanEditId == null) "Halaman Baru" else "Edit Catatan"
+                                "catatan" -> "Notes"
+                                else -> if (catatanEditId == null) "Halaman Baru" else judul.ifBlank { "Catatan Kuliah" }
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
@@ -180,6 +188,13 @@ fun CatatanFeatureScreen(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Kembali"
                             )
+                        }
+                    }
+                },
+                actions = {
+                    if (page == "catatan" || page == "matkul" || page == "pertemuan") {
+                        IconButton(onClick = { /* Opsi tambahan */ }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = "Opsi")
                         }
                     }
                 },
@@ -231,7 +246,7 @@ fun CatatanFeatureScreen(
             when (page) {
 
                 // =========================
-                // HALAMAN SEMESTER (Split Card Style ala Gambar Referensi)
+                // HALAMAN SEMESTER (Dengan Opsi Hapus Semester)
                 // =========================
                 "semester" -> {
                     Column(
@@ -291,6 +306,10 @@ fun CatatanFeatureScreen(
                                         vm.pilihSemester(semester)
                                         vm.bukaMataKuliah(sub.id)
                                         page = "pertemuan"
+                                    },
+                                    onDeleteSemester = {
+                                        semesterHapus = semester
+                                        dialog = "hapus_semester"
                                     }
                                 )
                             }
@@ -299,7 +318,7 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // HALAMAN MATA KULIAH (Modern Colorful Card Style)
+                // HALAMAN MATA KULIAH
                 // =========================
                 "matkul" -> {
                     Column(
@@ -459,140 +478,66 @@ fun CatatanFeatureScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                "Halaman Catatan",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Button(
-                                onClick = {
-                                    catatanEditId = null
-                                    judul = ""
-                                    isi = ""
-                                    page = "form"
-                                },
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            Surface(
                                 shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier.height(34.dp)
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Buat Catatan", style = MaterialTheme.typography.labelMedium)
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text("List view", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = { /* Search */ }, modifier = Modifier.size(34.dp)) {
+                                    Icon(Icons.Default.Search, contentDescription = "Cari", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Button(
+                                    onClick = {
+                                        catatanEditId = null
+                                        judul = ""
+                                        isi = ""
+                                        page = "form"
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(2.dp))
+                                    Text("Baru", style = MaterialTheme.typography.labelMedium)
+                                }
                             }
                         }
 
                         if (state.catatan.isEmpty()) {
                             EmptyMessage(
                                 title = "Belum Ada Catatan",
-                                subtitle = "Buat catatan pertama Anda untuk pertemuan ini ala halaman Notion."
+                                subtitle = "Ketuk tombol 'Baru' di atas untuk menulis catatan pertama Anda."
                             )
                         }
 
                         LazyColumn(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
                             contentPadding = PaddingValues(bottom = 24.dp)
                         ) {
                             items(
                                 state.catatan,
                                 key = { it.id }
                             ) { catatan ->
-                                NotionPageCard(
-                                    title = catatan.judul,
-                                    preview = catatan.isi,
-                                    onClick = {
-                                        RecentCatatanStore.markOpened(
-                                            RecentCatatan(
-                                                id = catatan.id,
-                                                judul = catatan.judul,
-                                                isi = catatan.isi,
-                                                mataKuliahId = mataKuliahId,
-                                                mataKuliahNama = mataKuliahNama,
-                                                semester = state.semester,
-                                                pertemuanId = pertemuanId,
-                                                pertemuanNomor = pertemuanNomor
-                                            )
-                                        )
-                                        catatanEditId = catatan.id
-                                        judul = catatan.judul
-                                        isi = catatan.isi
-                                        page = "form"
-                                    },
-                                    onDelete = {
-                                        hapusId = catatan.id
-                                        dialog = "hapus_catatan"
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // =========================
-                // FORM TAMBAH / EDIT
-                // =========================
-                "form" -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = judul,
-                            onValueChange = { judul = it },
-                            placeholder = { Text("Judul Catatan...") },
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            shape = MaterialTheme.shapes.medium,
-                            colors = aksaOutlinedTextFieldColors(),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        OutlinedTextField(
-                            value = isi,
-                            onValueChange = { isi = it },
-                            placeholder = { Text("Tulis atau ketik rangkuman materi kuliah di sini...") },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            minLines = 10,
-                            shape = MaterialTheme.shapes.medium,
-                            colors = aksaOutlinedTextFieldColors()
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { page = "catatan" },
-                                modifier = Modifier.weight(1f),
-                                shape = MaterialTheme.shapes.medium
-                            ) {
-                                Text("Batal")
-                            }
-
-                            Button(
-                                enabled = !state.loading && judul.isNotBlank() && isi.isNotBlank(),
-                                onClick = {
-                                    vm.simpanCatatan(
-                                        pertemuanId = pertemuanId,
-                                        id = catatanEditId,
-                                        judul = judul,
-                                        isi = isi
-                                    ) { updatedCatatan ->
-                                        val savedNote = updatedCatatan.firstOrNull { it.id == catatanEditId }
-                                            ?: updatedCatatan.firstOrNull {
-                                                it.judul == judul.trim() && it.isi == isi.trim()
-                                            }
-                                        savedNote?.let { note ->
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
                                             RecentCatatanStore.markOpened(
                                                 RecentCatatan(
-                                                    id = note.id,
-                                                    judul = note.judul,
-                                                    isi = note.isi,
+                                                    id = catatan.id,
+                                                    judul = catatan.judul,
+                                                    isi = catatan.isi,
                                                     mataKuliahId = mataKuliahId,
                                                     mataKuliahNama = mataKuliahNama,
                                                     semester = state.semester,
@@ -600,14 +545,192 @@ fun CatatanFeatureScreen(
                                                     pertemuanNomor = pertemuanNomor
                                                 )
                                             )
+                                            catatanEditId = catatan.id
+                                            judul = catatan.judul
+                                            isi = catatan.isi
+                                            page = "form"
                                         }
-                                        page = "catatan"
+                                        .padding(vertical = 12.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Text("📝", style = MaterialTheme.typography.titleMedium)
+                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                catatan.judul,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                catatan.isi,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                hapusId = catatan.id
+                                                dialog = "hapus_catatan"
+                                            },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = "Hapus",
+                                                tint = MaterialTheme.colorScheme.outline,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
                                     }
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = MaterialTheme.shapes.medium
+                                    Spacer(Modifier.height(10.dp))
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), thickness = 0.5.dp)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // =========================
+                // FORM / EDITOR CATATAN
+                // =========================
+                "form" -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.primaryContainer
                             ) {
-                                Text(if (catatanEditId == null) "Simpan Halaman" else "Perbarui")
+                                Text(
+                                    mataKuliahNama.ifBlank { "Kuliah" },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                            Text(
+                                "Pertemuan $pertemuanNomor",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = judul,
+                            onValueChange = { judul = it },
+                            placeholder = { Text("Judul Catatan...", style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.outline)) },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Color.Transparent,
+                                unfocusedBorderColor = Color.Transparent,
+                                disabledBorderColor = Color.Transparent,
+                                errorBorderColor = Color.Transparent,
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent
+                            ),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 0.dp)
+                        )
+
+                        OutlinedTextField(
+                            value = isi,
+                            onValueChange = { isi = it },
+                            placeholder = { Text("Mulai menulis catatan di sini...", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.outline)) },
+                            textStyle = MaterialTheme.typography.bodyLarge,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Color.Transparent,
+                                unfocusedBorderColor = Color.Transparent,
+                                disabledBorderColor = Color.Transparent,
+                                errorBorderColor = Color.Transparent,
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        )
+
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    IconButton(onClick = { /* Format H */ }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Default.Title, contentDescription = "Heading", modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(onClick = { /* Attach */ }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Default.AttachFile, contentDescription = "Lampirkan", modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(onClick = { /* Bold */ }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Default.FormatBold, contentDescription = "Bold", modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(onClick = { /* Italic */ }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Default.FormatItalic, contentDescription = "Italic", modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(onClick = { /* Underline */ }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Default.FormatUnderlined, contentDescription = "Underline", modifier = Modifier.size(18.dp))
+                                    }
+                                }
+
+                                Button(
+                                    enabled = !state.loading && judul.isNotBlank() && isi.isNotBlank(),
+                                    onClick = {
+                                        vm.simpanCatatan(
+                                            pertemuanId = pertemuanId,
+                                            id = catatanEditId,
+                                            judul = judul,
+                                            isi = isi
+                                        ) { updatedCatatan ->
+                                            val savedNote = updatedCatatan.firstOrNull { it.id == catatanEditId }
+                                                ?: updatedCatatan.firstOrNull {
+                                                    it.judul == judul.trim() && it.isi == isi.trim()
+                                                }
+                                            savedNote?.let { note ->
+                                                RecentCatatanStore.markOpened(
+                                                    RecentCatatan(
+                                                        id = note.id,
+                                                        judul = note.judul,
+                                                        isi = note.isi,
+                                                        mataKuliahId = mataKuliahId,
+                                                        mataKuliahNama = mataKuliahNama,
+                                                        semester = state.semester,
+                                                        pertemuanId = pertemuanId,
+                                                        pertemuanNomor = pertemuanNomor
+                                                    )
+                                                )
+                                            }
+                                            page = "catatan"
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                                    shape = MaterialTheme.shapes.small
+                                ) {
+                                    Text(if (catatanEditId == null) "Simpan" else "Perbarui")
+                                }
                             }
                         }
                     }
@@ -622,6 +745,7 @@ fun CatatanFeatureScreen(
     if (dialog.isNotEmpty()) {
         val kind = dialog
         val isTambah = kind.startsWith("tambah")
+        val isHapusSemester = kind == "hapus_semester"
 
         AlertDialog(
             onDismissRequest = { dialog = "" },
@@ -631,6 +755,7 @@ fun CatatanFeatureScreen(
                     when (kind) {
                         "tambah_matkul" -> "Tambah Mata Kuliah"
                         "tambah_pertemuan" -> "Tambah Pertemuan"
+                        "hapus_semester" -> "Hapus Semester $semesterHapus"
                         else -> "Konfirmasi Hapus"
                     },
                     style = MaterialTheme.typography.titleMedium,
@@ -665,6 +790,12 @@ fun CatatanFeatureScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
+                } else if (isHapusSemester) {
+                    Text(
+                        "Apakah Anda yakin ingin menghapus Semester $semesterHapus dari daftar?",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 } else {
                     Text(
                         "Item ini akan dihapus permanen. Aksi ini tidak dapat dibatalkan.",
@@ -686,6 +817,12 @@ fun CatatanFeatureScreen(
                                     mataKuliahId,
                                     input.toIntOrNull() ?: 0
                                 ) { dialog = "" }
+                            }
+                            "hapus_semester" -> {
+                                if (maxSemester > 1) {
+                                    maxSemester -= 1
+                                }
+                                dialog = ""
                             }
                             "hapus_matkul" -> {
                                 RecentCatatanStore.recent
@@ -714,12 +851,9 @@ fun CatatanFeatureScreen(
                         }
                     },
                     shape = MaterialTheme.shapes.small,
-                    colors = if (!isTambah)
-                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                    else
-                        ButtonDefaults.buttonColors()
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text(if (isTambah) "Tambah" else "Hapus")
+                    Text("Hapus")
                 }
             },
             dismissButton = {
@@ -732,7 +866,7 @@ fun CatatanFeatureScreen(
 }
 
 // =========================
-// KOMPONEN MODERN SEMESTER SPLIT CARD (Inspirasi dari Gambar Referensi)
+// KOMPONEN MODERN SEMESTER SPLIT CARD (Dengan Tombol Hapus Semester)
 // =========================
 @Composable
 private fun ModernSemesterSplitCard(
@@ -740,7 +874,8 @@ private fun ModernSemesterSplitCard(
     subjects: List<MataKuliahCatatan>,
     cardColor: Color,
     onSemesterClick: () -> Unit,
-    onSubjectClick: (MataKuliahCatatan) -> Unit
+    onSubjectClick: (MataKuliahCatatan) -> Unit,
+    onDeleteSemester: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -752,20 +887,36 @@ private fun ModernSemesterSplitCard(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left Side: Semester Title & Info (Clickable to open full semester subjects list)
             Column(
                 modifier = Modifier
-                    .width(135.dp)
+                    .weight(0.38f)
                     .clickable(onClick = onSemesterClick)
-                    .padding(18.dp),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    "Semester $semester",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Semester $semester",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    IconButton(
+                        onClick = onDeleteSemester,
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Hapus Semester",
+                            tint = Color.White.copy(alpha = 0.8f),
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
                 Text(
                     "${subjects.size} Matkul",
                     style = MaterialTheme.typography.bodySmall,
@@ -773,18 +924,16 @@ private fun ModernSemesterSplitCard(
                 )
             }
 
-            // Divider line
             Box(
                 modifier = Modifier
                     .width(1.dp)
-                    .height(100.dp)
+                    .height(90.dp)
                     .background(Color.White.copy(alpha = 0.3f))
             )
 
-            // Right Side: Vertical List of Registered Subjects
             Column(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(0.62f)
                     .background(Color.Black.copy(alpha = 0.12f))
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1007,77 +1156,6 @@ private fun NotionRowItem(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-            }
-
-            IconButton(
-                onClick = onDelete,
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = "Hapus",
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-}
-
-// =========================
-// KOMPONEN NOTION PAGE CARD (UNTUK CATATAN)
-// =========================
-@Composable
-private fun NotionPageCard(
-    title: String,
-    preview: String,
-    onClick: () -> Unit,
-    onDelete: () -> Unit
-) {
-    OutlinedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Notes,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(8.dp).size(18.dp)
-                )
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = preview,
-                    maxLines = 2,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
 
             IconButton(
