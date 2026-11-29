@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.projekakhirpam.domain.model.MataKuliahReferensi
 import com.example.projekakhirpam.domain.model.Referensi
 import com.example.projekakhirpam.domain.repository.ReferensiRepository
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,20 @@ class ReferensiViewModel(private val repository: ReferensiRepository) : ViewMode
 
     private val _referensiList = MutableStateFlow<List<Referensi>>(emptyList())
     val referensiList: StateFlow<List<Referensi>> = _referensiList.asStateFlow()
+
+    private val _semesterList = MutableStateFlow<List<Int>>(listOf(1, 2, 3, 4, 5, 6, 7, 8))
+    val semesterList: StateFlow<List<Int>> = _semesterList.asStateFlow()
+
+    private val _mataKuliahList = MutableStateFlow<List<MataKuliahReferensi>>(
+        listOf(
+            MataKuliahReferensi("1", 1, "Pemrograman Mobile"),
+            MataKuliahReferensi("2", 1, "Basis Data"),
+            MataKuliahReferensi("3", 2, "Interaksi Manusia & Komputer"),
+            MataKuliahReferensi("4", 2, "Algoritma & Struktur Data"),
+            MataKuliahReferensi("5", 3, "Pemrograman Web")
+        )
+    )
+    val mataKuliahList: StateFlow<List<MataKuliahReferensi>> = _mataKuliahList.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -41,6 +56,23 @@ class ReferensiViewModel(private val repository: ReferensiRepository) : ViewMode
             } finally {
                 _isLoading.value = false
             }
+        }
+    }
+
+    fun tambahSemester(semesterNum: Int) {
+        if (semesterNum > 0 && !_semesterList.value.contains(semesterNum)) {
+            _semesterList.value = (_semesterList.value + semesterNum).sorted()
+        }
+    }
+
+    fun tambahMataKuliah(semesterNum: Int, namaMataKuliah: String) {
+        if (namaMataKuliah.isNotBlank()) {
+            val newItem = MataKuliahReferensi(
+                id = System.currentTimeMillis().toString(),
+                semester = semesterNum,
+                nama = namaMataKuliah.trim()
+            )
+            _mataKuliahList.value = _mataKuliahList.value + newItem
         }
     }
 

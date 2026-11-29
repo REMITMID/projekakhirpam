@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Link
@@ -28,7 +29,10 @@ import com.example.projekakhirpam.presentation.theme.AksaPalette
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReferensiListScreen(
+    semester: Int? = null,
+    mataKuliah: String? = null,
     viewModel: ReferensiViewModel,
+    onNavigateBack: (() -> Unit)? = null,
     onNavigateRoute: (String) -> Unit,
     onNavigateToDetail: (Int) -> Unit,
     onNavigateToAdd: () -> Unit
@@ -46,8 +50,11 @@ fun ReferensiListScreen(
         viewModel.loadReferensi()
     }
 
-    val filteredList = remember(referensiList, searchQuery, selectedFilter) {
+    val filteredList = remember(referensiList, searchQuery, selectedFilter, semester, mataKuliah) {
         referensiList.filter { item ->
+            val matchesSemester = semester == null || item.semester == null || item.semester == semester
+            val matchesMK = mataKuliah.isNullOrBlank() || item.mataKuliah.isNullOrBlank() || item.mataKuliah.equals(mataKuliah, ignoreCase = true)
+
             val matchesQuery = searchQuery.isBlank() ||
                     item.judul.contains(searchQuery, ignoreCase = true) ||
                     item.penulis.contains(searchQuery, ignoreCase = true)
@@ -58,12 +65,46 @@ fun ReferensiListScreen(
                 else -> item.kategori.equals(selectedFilter, ignoreCase = true)
             }
 
-            matchesQuery && matchesFilter
+            matchesSemester && matchesMK && matchesQuery && matchesFilter
         }
     }
 
     Scaffold(
         containerColor = Color(0xFF121212),
+        topBar = {
+            if (onNavigateBack != null || !mataKuliah.isNullOrBlank()) {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = mataKuliah ?: "Koleksi Referensi",
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                            if (semester != null) {
+                                Text(
+                                    text = "Semester $semester",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFFA0A0A0)
+                                )
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        if (onNavigateBack != null) {
+                            IconButton(onClick = onNavigateBack) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = "Kembali",
+                                    tint = Color.White
+                                )
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212))
+                )
+            }
+        },
         floatingActionButton = {
             Button(
                 onClick = onNavigateToAdd,
@@ -97,19 +138,21 @@ fun ReferensiListScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // HEADER TITLE & SUBTITLE
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Koleksi Referensi",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-                Text(
-                    text = "Simpan link dan PDF dalam satu tempat",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFA0A0A0)
-                )
+            // HEADER TITLE & SUBTITLE (IF NOT IN TOP BAR)
+            if (onNavigateBack == null && mataKuliah.isNullOrBlank()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Koleksi Referensi",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        text = "Simpan link dan PDF dalam satu tempat",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFA0A0A0)
+                    )
+                }
             }
 
             // SEARCH BAR

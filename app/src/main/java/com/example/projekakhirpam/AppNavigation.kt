@@ -31,6 +31,8 @@ import com.example.projekakhirpam.presentation.koleksireferensi.PdfViewerScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiDetailScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiFormScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiListScreen
+import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiMataKuliahScreen
+import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiSemesterScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiViewModel
 import com.example.projekakhirpam.presentation.jadwal.JadwalDetailScreen
 import com.example.projekakhirpam.presentation.jadwal.JadwalFormScreen
@@ -182,14 +184,44 @@ fun AppNavigation(
 
             // --- FITUR 5: KOLEKSI REFERENSI (FITURMU) ---
             composable("referensi_list") {
-                ReferensiListScreen(
+                ReferensiSemesterScreen(
                     viewModel = referensiViewModel,
+                    onNavigateToMataKuliah = { semester ->
+                        navController.navigate("referensi_matakuliah/$semester")
+                    }
+                )
+            }
+            composable("referensi_matakuliah/{semester}") { backStackEntry ->
+                val semString = backStackEntry.arguments?.getString("semester")
+                val semester = semString?.toIntOrNull() ?: 1
+
+                ReferensiMataKuliahScreen(
+                    semester = semester,
+                    viewModel = referensiViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToReferensiList = { sem, mk ->
+                        val encodedMk = Uri.encode(mk)
+                        navController.navigate("referensi_items/$sem/$encodedMk")
+                    }
+                )
+            }
+            composable("referensi_items/{semester}/{matakuliah}") { backStackEntry ->
+                val semString = backStackEntry.arguments?.getString("semester")
+                val semester = semString?.toIntOrNull() ?: 1
+                val matakuliah = backStackEntry.arguments?.getString("matakuliah").orEmpty()
+
+                ReferensiListScreen(
+                    semester = semester,
+                    mataKuliah = matakuliah,
+                    viewModel = referensiViewModel,
+                    onNavigateBack = { navController.popBackStack() },
                     onNavigateRoute = { route -> navigateToMain(route) },
                     onNavigateToDetail = { referensiId ->
                         navController.navigate("referensi_detail/$referensiId")
                     },
                     onNavigateToAdd = {
-                        navController.navigate("referensi_form")
+                        val encodedMk = Uri.encode(matakuliah)
+                        navController.navigate("referensi_form?semester=$semester&matakuliah=$encodedMk")
                     }
                 )
             }
@@ -209,6 +241,29 @@ fun AppNavigation(
                         val encodedTitle = Uri.encode(title)
                         navController.navigate("referensi_pdf_viewer?url=$encodedUrl&title=$encodedTitle")
                     }
+                )
+            }
+            composable("referensi_form?id={id}&semester={semester}&matakuliah={matakuliah}") { backStackEntry ->
+                val idString = backStackEntry.arguments?.getString("id")
+                val referensiId = idString?.toIntOrNull()
+                val semester = backStackEntry.arguments?.getString("semester")?.toIntOrNull()
+                val matakuliah = backStackEntry.arguments?.getString("matakuliah")
+
+                ReferensiFormScreen(
+                    referensiId = referensiId,
+                    presetSemester = semester,
+                    presetMataKuliah = matakuliah,
+                    viewModel = referensiViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable("referensi_form") {
+                ReferensiFormScreen(
+                    referensiId = null,
+                    presetSemester = null,
+                    presetMataKuliah = null,
+                    viewModel = referensiViewModel,
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
             composable("referensi_pdf_viewer?url={url}&title={title}") { backStackEntry ->

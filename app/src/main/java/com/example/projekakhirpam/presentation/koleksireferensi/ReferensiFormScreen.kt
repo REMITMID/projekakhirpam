@@ -34,6 +34,8 @@ import com.example.projekakhirpam.presentation.theme.AksaPalette
 @Composable
 fun ReferensiFormScreen(
     referensiId: Int? = null,
+    presetSemester: Int? = null,
+    presetMataKuliah: String? = null,
     viewModel: ReferensiViewModel,
     onNavigateBack: () -> Unit
 ) {
@@ -378,10 +380,12 @@ fun ReferensiFormScreen(
                     }
 
                     isSaving = true
-                    savingStatusText = "Menyimpan data..."
+                    savingStatusText = "Menyimpan data & memproses PDF..."
 
                     val item = Referensi(
                         id = referensiId ?: 0,
+                        semester = presetSemester,
+                        mataKuliah = presetMataKuliah,
                         judul = judul.trim(),
                         penulis = penulis.trim(),
                         tahunTerbit = tahunTerbit.trim(),
