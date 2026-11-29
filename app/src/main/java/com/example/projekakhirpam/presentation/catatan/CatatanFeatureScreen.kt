@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -157,7 +158,7 @@ fun CatatanFeatureScreen(
                             "catatan" -> "Notes"
                             else -> if (catatanEditId == null) "Halaman Baru" else "Edit Catatan"
                         },
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                 },
@@ -166,7 +167,8 @@ fun CatatanFeatureScreen(
                         IconButton(onClick = { kembali() }) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Kembali"
+                                contentDescription = "Kembali",
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -177,6 +179,7 @@ fun CatatanFeatureScreen(
                             Icon(
                                 imageVector = if (isEditMode) Icons.Default.Edit else Icons.Default.MoreVert,
                                 contentDescription = "Mode Edit",
+                                modifier = Modifier.size(20.dp),
                                 tint = if (isEditMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -194,40 +197,40 @@ fun CatatanFeatureScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
-            // Breadcrumb info pill / path at top of content to avoid any overlap
+            // Compact breadcrumb pill
             Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                shape = MaterialTheme.shapes.extraSmall,
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Catatan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Catatan", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (page != "semester") {
-                        Text("/", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text("Sem ${state.semester}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("/", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.outline)
+                        Text("Sem ${state.semester}", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (page == "pertemuan" || page == "catatan" || page == "form") {
-                        Text("/", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text(mataKuliahNama, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("/", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.outline)
+                        Text(mataKuliahNama, style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (page == "catatan" || page == "form") {
-                        Text("/", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text("P.$pertemuanNomor", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("/", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.outline)
+                        Text("P.$pertemuanNomor", style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     }
                 }
             }
 
             if (state.loading) {
                 LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                    modifier = Modifier.fillMaxWidth().height(2.dp).padding(bottom = 2.dp)
                 )
             }
 
@@ -235,10 +238,10 @@ fun CatatanFeatureScreen(
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.errorContainer,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -263,7 +266,7 @@ fun CatatanFeatureScreen(
                 "semester" -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -271,18 +274,19 @@ fun CatatanFeatureScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Pilih Semester & Daftar Matkul",
-                                style = MaterialTheme.typography.titleSmall,
+                                "Pilih Semester",
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             TextButton(
                                 onClick = { maxSemester += 1 },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.height(30.dp)
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Tambah Semester", style = MaterialTheme.typography.labelMedium)
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(2.dp))
+                                Text("Tambah Semester", style = MaterialTheme.typography.labelSmall)
                             }
                         }
 
@@ -297,8 +301,8 @@ fun CatatanFeatureScreen(
 
                         LazyColumn(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                            contentPadding = PaddingValues(bottom = 24.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(bottom = 20.dp)
                         ) {
                             items((1..maxSemester).toList(), key = { it }) { semester ->
                                 val cardColor = semesterCardColors[(semester - 1) % semesterCardColors.size]
@@ -335,7 +339,7 @@ fun CatatanFeatureScreen(
                 "matkul" -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -344,7 +348,7 @@ fun CatatanFeatureScreen(
                         ) {
                             Text(
                                 "Mata Kuliah Semester ${state.semester}" + if (isEditMode) " (Mode Edit)" else "",
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isEditMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -355,20 +359,20 @@ fun CatatanFeatureScreen(
                                     editId = ""
                                     dialog = "tambah_matkul"
                                 },
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                 shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.height(34.dp)
+                                modifier = Modifier.height(30.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Tambah", style = MaterialTheme.typography.labelMedium)
+                                Spacer(Modifier.width(2.dp))
+                                Text("Tambah", style = MaterialTheme.typography.labelSmall)
                             }
                         }
 
                         if (state.mataKuliah.isEmpty()) {
                             EmptyMessage(
                                 title = "Belum Ada Mata Kuliah",
-                                subtitle = "Tambahkan mata kuliah untuk semester ${state.semester} untuk mulai mencatat."
+                                subtitle = "Tambahkan mata kuliah untuk semester ${state.semester}."
                             )
                         }
 
@@ -383,8 +387,8 @@ fun CatatanFeatureScreen(
 
                         LazyColumn(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            contentPadding = PaddingValues(bottom = 24.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(bottom = 20.dp)
                         ) {
                             items(
                                 state.mataKuliah,
@@ -398,7 +402,7 @@ fun CatatanFeatureScreen(
                                 ModernSubjectCard(
                                     singkatan = singkatan,
                                     namaLengkap = namaLengkap,
-                                    subtitle = "Kelola pertemuan & catatan kuliah",
+                                    subtitle = "Kelola pertemuan & catatan",
                                     cardColor = cardColor,
                                     showEditControls = isEditMode,
                                     onClick = {
@@ -429,7 +433,7 @@ fun CatatanFeatureScreen(
                 "pertemuan" -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -438,7 +442,7 @@ fun CatatanFeatureScreen(
                         ) {
                             Text(
                                 "Daftar Pertemuan" + if (isEditMode) " (Mode Edit)" else "",
-                                style = MaterialTheme.typography.titleSmall,
+                                style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isEditMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -448,25 +452,26 @@ fun CatatanFeatureScreen(
                                     editId = ""
                                     dialog = "tambah_pertemuan"
                                 },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                modifier = Modifier.height(30.dp)
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Pertemuan", style = MaterialTheme.typography.labelMedium)
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(2.dp))
+                                Text("Pertemuan", style = MaterialTheme.typography.labelSmall)
                             }
                         }
 
                         if (state.pertemuan.isEmpty()) {
                             EmptyMessage(
                                 title = "Belum Ada Pertemuan",
-                                subtitle = "Tambahkan nomor pertemuan pertama (misal: 1, 2, 3)."
+                                subtitle = "Tambahkan nomor pertemuan pertama."
                             )
                         }
 
                         LazyColumn(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            contentPadding = PaddingValues(bottom = 24.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(bottom = 20.dp)
                         ) {
                             items(
                                 state.pertemuan,
@@ -474,7 +479,7 @@ fun CatatanFeatureScreen(
                             ) { pertemuan ->
                                 NotionRowItem(
                                     title = "Pertemuan ke-${pertemuan.nomor}",
-                                    subtitle = "Catatan materi sesi ke-${pertemuan.nomor}",
+                                    subtitle = "Catatan materi sesi",
                                     icon = Icons.Default.Today,
                                     showEditControls = isEditMode,
                                     onClick = {
@@ -504,7 +509,7 @@ fun CatatanFeatureScreen(
                 "catatan" -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -515,11 +520,11 @@ fun CatatanFeatureScreen(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 placeholder = { Text("Cari judul catatan...", style = MaterialTheme.typography.bodySmall) },
-                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(16.dp)) },
                                 singleLine = true,
                                 shape = MaterialTheme.shapes.small,
                                 colors = aksaOutlinedTextFieldColors(),
-                                modifier = Modifier.weight(1f).height(48.dp)
+                                modifier = Modifier.weight(1f).height(42.dp)
                             )
 
                             Button(
@@ -529,13 +534,13 @@ fun CatatanFeatureScreen(
                                     isi = ""
                                     page = "form"
                                 },
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                                 shape = MaterialTheme.shapes.small,
-                                modifier = Modifier.height(48.dp)
+                                modifier = Modifier.height(42.dp)
                             ) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(2.dp))
-                                Text("Baru", style = MaterialTheme.typography.labelMedium)
+                                Text("Baru", style = MaterialTheme.typography.labelSmall)
                             }
                         }
 
@@ -554,7 +559,7 @@ fun CatatanFeatureScreen(
 
                         LazyColumn(
                             modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(bottom = 24.dp)
+                            contentPadding = PaddingValues(bottom = 20.dp)
                         ) {
                             items(
                                 filteredCatatan,
@@ -581,14 +586,14 @@ fun CatatanFeatureScreen(
                                             isi = catatan.isi
                                             page = "form"
                                         }
-                                        .padding(vertical = 12.dp)
+                                        .padding(vertical = 10.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Text("📝", style = MaterialTheme.typography.titleMedium)
+                                        Text("📝", style = MaterialTheme.typography.bodyLarge)
                                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
                                                 catatan.judul,
@@ -610,7 +615,7 @@ fun CatatanFeatureScreen(
                                                 hapusId = catatan.id
                                                 dialog = "hapus_catatan"
                                             },
-                                            modifier = Modifier.size(28.dp)
+                                            modifier = Modifier.size(24.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Delete,
@@ -620,7 +625,7 @@ fun CatatanFeatureScreen(
                                             )
                                         }
                                     }
-                                    Spacer(Modifier.height(10.dp))
+                                    Spacer(Modifier.height(8.dp))
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), thickness = 0.5.dp)
                                 }
                             }
@@ -636,28 +641,27 @@ fun CatatanFeatureScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(top = 4.dp)
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Surface(
-                                shape = MaterialTheme.shapes.small,
+                                shape = MaterialTheme.shapes.extraSmall,
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Text(
                                     mataKuliahNama.ifBlank { "Kuliah" },
-                                    style = MaterialTheme.typography.labelSmall,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                     fontWeight = FontWeight.Medium
                                 )
                             }
                             Text(
                                 "Pertemuan $pertemuanNomor",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -665,9 +669,9 @@ fun CatatanFeatureScreen(
                         OutlinedTextField(
                             value = judul,
                             onValueChange = { judul = it },
-                            placeholder = { Text("Judul Catatan...", style = MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.outline)) },
+                            placeholder = { Text("Judul Catatan...", style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.outline)) },
                             singleLine = true,
-                            textStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                            textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = Color.Transparent,
                                 unfocusedBorderColor = Color.Transparent,
@@ -676,14 +680,14 @@ fun CatatanFeatureScreen(
                                 focusedContainerColor = Color.Transparent,
                                 unfocusedContainerColor = Color.Transparent
                             ),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 0.dp)
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         )
 
                         OutlinedTextField(
                             value = isi,
                             onValueChange = { isi = it },
-                            placeholder = { Text("Mulai menulis catatan di sini...", style = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.outline)) },
-                            textStyle = MaterialTheme.typography.bodyLarge,
+                            placeholder = { Text("Mulai menulis catatan di sini...", style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.outline)) },
+                            textStyle = MaterialTheme.typography.bodyMedium,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = Color.Transparent,
                                 unfocusedBorderColor = Color.Transparent,
@@ -699,32 +703,32 @@ fun CatatanFeatureScreen(
 
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.medium,
+                            shape = MaterialTheme.shapes.small,
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    IconButton(onClick = { /* Format H */ }, modifier = Modifier.size(36.dp)) {
-                                        Icon(Icons.Default.Title, contentDescription = "Heading", modifier = Modifier.size(18.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    IconButton(onClick = { /* Format H */ }, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Default.Title, contentDescription = "Heading", modifier = Modifier.size(16.dp))
                                     }
-                                    IconButton(onClick = { /* Attach */ }, modifier = Modifier.size(36.dp)) {
-                                        Icon(Icons.Default.AttachFile, contentDescription = "Lampirkan", modifier = Modifier.size(18.dp))
+                                    IconButton(onClick = { /* Attach */ }, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Default.AttachFile, contentDescription = "Lampirkan", modifier = Modifier.size(16.dp))
                                     }
-                                    IconButton(onClick = { /* Bold */ }, modifier = Modifier.size(36.dp)) {
-                                        Icon(Icons.Default.FormatBold, contentDescription = "Bold", modifier = Modifier.size(18.dp))
+                                    IconButton(onClick = { /* Bold */ }, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Default.FormatBold, contentDescription = "Bold", modifier = Modifier.size(16.dp))
                                     }
-                                    IconButton(onClick = { /* Italic */ }, modifier = Modifier.size(36.dp)) {
-                                        Icon(Icons.Default.FormatItalic, contentDescription = "Italic", modifier = Modifier.size(18.dp))
+                                    IconButton(onClick = { /* Italic */ }, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Default.FormatItalic, contentDescription = "Italic", modifier = Modifier.size(16.dp))
                                     }
-                                    IconButton(onClick = { /* Underline */ }, modifier = Modifier.size(36.dp)) {
-                                        Icon(Icons.Default.FormatUnderlined, contentDescription = "Underline", modifier = Modifier.size(18.dp))
+                                    IconButton(onClick = { /* Underline */ }, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Default.FormatUnderlined, contentDescription = "Underline", modifier = Modifier.size(16.dp))
                                     }
                                 }
 
@@ -758,10 +762,11 @@ fun CatatanFeatureScreen(
                                             page = "catatan"
                                         }
                                     },
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                                    shape = MaterialTheme.shapes.small
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                                    shape = MaterialTheme.shapes.small,
+                                    modifier = Modifier.height(34.dp)
                                 ) {
-                                    Text(if (catatanEditId == null) "Simpan" else "Perbarui")
+                                    Text(if (catatanEditId == null) "Simpan" else "Perbarui", style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
@@ -986,7 +991,7 @@ private fun ModernSemesterSwipeCard(
                     modifier = Modifier
                         .weight(0.38f)
                         .clickable(onClick = onSemesterClick)
-                        .padding(18.dp),
+                        .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
@@ -1005,7 +1010,7 @@ private fun ModernSemesterSwipeCard(
                 Box(
                     modifier = Modifier
                         .width(1.dp)
-                        .height(90.dp)
+                        .height(85.dp)
                         .background(Color.White.copy(alpha = 0.3f))
                 )
 
@@ -1013,8 +1018,8 @@ private fun ModernSemesterSwipeCard(
                     modifier = Modifier
                         .weight(0.62f)
                         .background(Color.Black.copy(alpha = 0.12f))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     if (subjects.isEmpty()) {
                         Text(
@@ -1024,7 +1029,7 @@ private fun ModernSemesterSwipeCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(onClick = onSemesterClick)
-                                .padding(vertical = 8.dp)
+                                .padding(vertical = 6.dp)
                         )
                     } else {
                         subjects.take(3).forEach { sub ->
@@ -1032,7 +1037,7 @@ private fun ModernSemesterSwipeCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onSubjectClick(sub) }
-                                    .padding(vertical = 4.dp),
+                                    .padding(vertical = 3.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1049,7 +1054,7 @@ private fun ModernSemesterSwipeCard(
                                     imageVector = Icons.Default.ChevronRight,
                                     contentDescription = null,
                                     tint = Color.White.copy(alpha = 0.8f),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                         }
@@ -1074,13 +1079,13 @@ private fun ModernSemesterSwipeCard(
 @Composable
 private fun EmptyMessage(title: String, subtitle: String) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -1124,9 +1129,9 @@ private fun ModernSubjectCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
@@ -1137,17 +1142,17 @@ private fun ModernSubjectCard(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 )
             }
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
                     namaLengkap,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 2,
@@ -1169,25 +1174,25 @@ private fun ModernSubjectCard(
                 if (showEditControls) {
                     IconButton(
                         onClick = onEdit,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(30.dp),
                         colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Edit",
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                     }
 
                     IconButton(
                         onClick = onDelete,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(30.dp),
                         colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = "Hapus",
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                     }
                 }
@@ -1219,9 +1224,9 @@ private fun NotionRowItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
                 shape = MaterialTheme.shapes.small,
@@ -1231,7 +1236,7 @@ private fun NotionRowItem(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(8.dp).size(18.dp)
+                    modifier = Modifier.padding(6.dp).size(16.dp)
                 )
             }
 
@@ -1260,25 +1265,25 @@ private fun NotionRowItem(
             if (showEditControls) {
                 IconButton(
                     onClick = onEdit,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(28.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Edit",
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
 
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(28.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Hapus",
                         tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             }
