@@ -192,8 +192,8 @@ fun CatatanFeatureScreen(
                                 "semester" -> "Buku Catatan Akademik"
                                 "matkul" -> mataKuliahNama.ifBlank { "Mata Kuliah Semester ${state.semester}" }
                                 "pertemuan" -> "Pertemuan Kuliah"
-                                "catatan" -> "Notes"
-                                else -> if (catatanEditId == null) "Halaman Baru" else judul.ifBlank { "Catatan Kuliah" }
+                                "catatan" -> "Daftar Catatan"
+                                else -> if (catatanEditId == null) "Halaman Baru" else "Edit Catatan"
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
@@ -277,6 +277,7 @@ fun CatatanFeatureScreen(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        Spacer(Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -349,6 +350,7 @@ fun CatatanFeatureScreen(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        Spacer(Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -443,6 +445,7 @@ fun CatatanFeatureScreen(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        Spacer(Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -511,14 +514,14 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // DAFTAR CATATAN (Search Berfungsi Sesuai Permintaan)
+                // DAFTAR CATATAN (Dengan Spacing Bersih di Bawah TopAppBar)
                 // =========================
                 "catatan" -> {
                     Column(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -642,7 +645,7 @@ fun CatatanFeatureScreen(
                 }
 
                 // =========================
-                // FORM / EDITOR CATATAN (Tanpa Tumpang Tindih Header)
+                // FORM / EDITOR CATATAN (Dengan Spacing Aman dari TopAppBar)
                 // =========================
                 "form" -> {
                     Column(
@@ -651,7 +654,7 @@ fun CatatanFeatureScreen(
                             .weight(1f),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Spacer(Modifier.height(2.dp))
+                        Spacer(Modifier.height(8.dp))
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
