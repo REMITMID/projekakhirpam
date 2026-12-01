@@ -66,10 +66,9 @@ class CatatanViewModel(
     }
 
     fun loadAllSemestersMataKuliah(maxSem: Int) = task {
-        val map = mutableMapOf<Int, List<MataKuliahCatatan>>()
-        for (sem in 1..maxSem) {
-            map[sem] = repo.mataKuliah(sem)
-        }
+        val map = repo.semuaMataKuliah()
+            .filter { it.semester in 1..maxSem }
+            .groupBy { it.semester }
         _ui.value = _ui.value.copy(semesterMataKuliahMap = map)
     }
 
@@ -285,5 +284,9 @@ class CatatanViewModel(
 
     fun bersihkanError() {
         _ui.value = _ui.value.copy(error = null)
+    }
+
+    fun tampilkanError(message: String) {
+        _ui.value = _ui.value.copy(error = message)
     }
 }

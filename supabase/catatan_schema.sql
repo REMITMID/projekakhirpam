@@ -93,45 +93,115 @@ create policy mata_kuliah_delete_own on public.mata_kuliah
 drop policy if exists catatan_pertemuan_select_own on public.catatan_pertemuan;
 create policy catatan_pertemuan_select_own on public.catatan_pertemuan
     for select to authenticated
-    using ((select auth.uid()) = user_id);
+    using (
+        (select auth.uid()) = user_id
+        and exists (
+            select 1 from public.mata_kuliah mk
+            where mk.id = mata_kuliah_id
+              and mk.user_id = (select auth.uid())
+        )
+    );
 
 drop policy if exists catatan_pertemuan_insert_own on public.catatan_pertemuan;
 create policy catatan_pertemuan_insert_own on public.catatan_pertemuan
     for insert to authenticated
-    with check ((select auth.uid()) = user_id);
+    with check (
+        (select auth.uid()) = user_id
+        and exists (
+            select 1 from public.mata_kuliah mk
+            where mk.id = mata_kuliah_id
+              and mk.user_id = (select auth.uid())
+        )
+    );
 
 drop policy if exists catatan_pertemuan_update_own on public.catatan_pertemuan;
 create policy catatan_pertemuan_update_own on public.catatan_pertemuan
     for update to authenticated
-    using ((select auth.uid()) = user_id)
-    with check ((select auth.uid()) = user_id);
+    using (
+        (select auth.uid()) = user_id
+        and exists (
+            select 1 from public.mata_kuliah mk
+            where mk.id = mata_kuliah_id
+              and mk.user_id = (select auth.uid())
+        )
+    )
+    with check (
+        (select auth.uid()) = user_id
+        and exists (
+            select 1 from public.mata_kuliah mk
+            where mk.id = mata_kuliah_id
+              and mk.user_id = (select auth.uid())
+        )
+    );
 
 drop policy if exists catatan_pertemuan_delete_own on public.catatan_pertemuan;
 create policy catatan_pertemuan_delete_own on public.catatan_pertemuan
     for delete to authenticated
-    using ((select auth.uid()) = user_id);
+    using (
+        (select auth.uid()) = user_id
+        and exists (
+            select 1 from public.mata_kuliah mk
+            where mk.id = mata_kuliah_id
+              and mk.user_id = (select auth.uid())
+        )
+    );
 
 -- Policy isi catatan.
 drop policy if exists catatan_isi_select_own on public.catatan_isi;
 create policy catatan_isi_select_own on public.catatan_isi
     for select to authenticated
-    using ((select auth.uid()) = user_id);
+    using (
+        (select auth.uid()) = user_id
+        and exists (
+            select 1 from public.catatan_pertemuan cp
+            where cp.id = pertemuan_id
+              and cp.user_id = (select auth.uid())
+        )
+    );
 
 drop policy if exists catatan_isi_insert_own on public.catatan_isi;
 create policy catatan_isi_insert_own on public.catatan_isi
     for insert to authenticated
-    with check ((select auth.uid()) = user_id);
+    with check (
+        (select auth.uid()) = user_id
+        and exists (
+            select 1 from public.catatan_pertemuan cp
+            where cp.id = pertemuan_id
+              and cp.user_id = (select auth.uid())
+        )
+    );
 
 drop policy if exists catatan_isi_update_own on public.catatan_isi;
 create policy catatan_isi_update_own on public.catatan_isi
     for update to authenticated
-    using ((select auth.uid()) = user_id)
-    with check ((select auth.uid()) = user_id);
+    using (
+        (select auth.uid()) = user_id
+        and exists (
+            select 1 from public.catatan_pertemuan cp
+            where cp.id = pertemuan_id
+              and cp.user_id = (select auth.uid())
+        )
+    )
+    with check (
+        (select auth.uid()) = user_id
+        and exists (
+            select 1 from public.catatan_pertemuan cp
+            where cp.id = pertemuan_id
+              and cp.user_id = (select auth.uid())
+        )
+    );
 
 drop policy if exists catatan_isi_delete_own on public.catatan_isi;
 create policy catatan_isi_delete_own on public.catatan_isi
     for delete to authenticated
-    using ((select auth.uid()) = user_id);
+    using (
+        (select auth.uid()) = user_id
+        and exists (
+            select 1 from public.catatan_pertemuan cp
+            where cp.id = pertemuan_id
+              and cp.user_id = (select auth.uid())
+        )
+    );
 
 -- Segarkan cache PostgREST agar perubahan skema langsung dikenali API.
 notify pgrst, 'reload schema';

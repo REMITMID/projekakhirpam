@@ -104,6 +104,7 @@ class DemoCatatanRepository : CatatanRepository {
         CatatanAkademik("demo-note-3", "demo-meeting-3", "Dasar Relasi", "Relasi tabel mencakup one-to-one, one-to-many, dan many-to-many.")
     )
 
+    override suspend fun semuaMataKuliah() = mataKuliah.toList()
     override suspend fun mataKuliah(semester: Int) = mataKuliah.filter { it.semester == semester }
     override suspend fun tambahMataKuliah(semester: Int, nama: String) {
         mataKuliah.add(MataKuliahCatatan(UUID.randomUUID().toString(), semester, nama.trim()))

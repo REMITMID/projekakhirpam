@@ -4,6 +4,8 @@ import com.example.projekakhirpam.domain.model.*
 
 interface CatatanRepository {
 
+    suspend fun semuaMataKuliah(): List<MataKuliahCatatan>
+
     // Mata kuliah berdasarkan semester
     suspend fun mataKuliah(
         semester: Int

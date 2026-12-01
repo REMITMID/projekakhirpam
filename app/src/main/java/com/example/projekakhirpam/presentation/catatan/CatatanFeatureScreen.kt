@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +68,10 @@ fun CatatanFeatureScreen(
     )
 
     val state by vm.ui.collectAsState()
+    val context = LocalContext.current
+    val semesterPreferences = remember(context) {
+        context.getSharedPreferences("catatan_workflow", android.content.Context.MODE_PRIVATE)
+    }
 
     // State navigasi lokal fitur
     var page by rememberSaveable { mutableStateOf("semester") }
@@ -83,10 +88,27 @@ fun CatatanFeatureScreen(
     var inputSingkatan by remember { mutableStateOf("") }
     var inputNamaMatkul by remember { mutableStateOf("") }
     var inputNomorPertemuan by remember { mutableStateOf("") }
+    var inputSemester by remember { mutableStateOf("") }
 
     var hapusId by remember { mutableStateOf("") }
     var editId by remember { mutableStateOf("") }
     var semesterHapus by rememberSaveable { mutableIntStateOf(0) }
+    val createdSemesters = rememberSaveable {
+        mutableStateListOf<Int>().apply {
+            addAll(
+                semesterPreferences.getStringSet("created_semesters", emptySet())
+                    .orEmpty()
+                    .mapNotNull { it.toIntOrNull() }
+                    .sorted()
+            )
+        }
+    }
+
+    fun persistSemesters() {
+        semesterPreferences.edit()
+            .putStringSet("created_semesters", createdSemesters.map(Int::toString).toSet())
+            .apply()
+    }
 
     // Pencarian catatan
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -100,20 +122,24 @@ fun CatatanFeatureScreen(
         searchQuery = ""
     }
 
-    // Semester count template (default 8, bisa ditambah / dikurangi dinamis)
-    var maxSemester by rememberSaveable { mutableIntStateOf(8) }
+    LaunchedEffect(Unit) {
+        vm.loadAllSemestersMataKuliah(8)
+    }
 
-    // Muat mata kuliah untuk semua semester pada awal atau saat maxSemester bertambah
-    LaunchedEffect(maxSemester) {
-        vm.loadAllSemestersMataKuliah(maxSemester)
+    LaunchedEffect(state.semesterMataKuliahMap) {
+        state.semesterMataKuliahMap.keys
+            .filter { it !in createdSemesters }
+            .sorted()
+            .forEach {
+                createdSemesters.add(it)
+                persistSemesters()
+            }
     }
 
     // Memuat mata kuliah semester awal atau catatan dari shortcut
     LaunchedEffect(Unit) {
         val recentNote = RecentCatatanStore.consumeOpenRequest()
-        if (recentNote == null) {
-            vm.pilihSemester(1)
-        } else {
+        if (recentNote != null) {
             mataKuliahId = recentNote.mataKuliahId
             mataKuliahNama = recentNote.mataKuliahNama
             pertemuanId = recentNote.pertemuanId
@@ -142,7 +168,11 @@ fun CatatanFeatureScreen(
     }
 
     BackHandler(page != "semester") {
-        kembali()
+        if (page == "form" && (judul.isNotBlank() || isi.isNotBlank())) {
+            dialog = "keluar_form"
+        } else {
+            kembali()
+        }
     }
 
     Scaffold(
@@ -155,7 +185,7 @@ fun CatatanFeatureScreen(
                             "semester" -> "Catatan Akademik"
                             "matkul" -> mataKuliahNama.ifBlank { "Semester ${state.semester}" }
                             "pertemuan" -> mataKuliahNama.ifBlank { "Pertemuan Kuliah" }
-                            "catatan" -> "Notes"
+                            "catatan" -> "Daftar Catatan"
                             else -> if (catatanEditId == null) "Halaman Baru" else "Edit Catatan"
                         },
                         style = MaterialTheme.typography.titleMedium,
@@ -280,7 +310,10 @@ fun CatatanFeatureScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             TextButton(
-                                onClick = { maxSemester += 1 },
+                                onClick = {
+                                    inputSemester = ""
+                                    dialog = "tambah_semester"
+                                },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                 modifier = Modifier.height(30.dp)
                             ) {
@@ -290,28 +323,24 @@ fun CatatanFeatureScreen(
                             }
                         }
 
-                        val semesterCardColors = listOf(
-                            Color(0xFFE27D60), // Terracotta / Coral Orange
-                            Color(0xFF85BC63), // Olive / Sage Green
-                            Color(0xFFE8A87C), // Warm Sand / Peach
-                            Color(0xFF41B3A3), // Teal / Green Blue
-                            Color(0xFFC38D9E), // Dusty Rose / Pink
-                            Color(0xFF4A89DC)  // Soft Blue
-                        )
+                        if (createdSemesters.isEmpty()) {
+                            EmptyMessage(
+                                title = "Belum Ada Semester",
+                                subtitle = "Tambahkan semester pertama untuk mulai membuat catatan."
+                            )
+                        }
 
                         LazyColumn(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             contentPadding = PaddingValues(bottom = 20.dp)
                         ) {
-                            items((1..maxSemester).toList(), key = { it }) { semester ->
-                                val cardColor = semesterCardColors[(semester - 1) % semesterCardColors.size]
+                            items(createdSemesters.sorted(), key = { it }) { semester ->
                                 val subjects = state.semesterMataKuliahMap[semester] ?: emptyList()
 
                                 ModernSemesterSwipeCard(
                                     semester = semester,
                                     subjects = subjects,
-                                    cardColor = cardColor,
                                     onSemesterClick = {
                                         vm.pilihSemester(semester)
                                         page = "matkul"
@@ -376,15 +405,6 @@ fun CatatanFeatureScreen(
                             )
                         }
 
-                        val modernCardColors = listOf(
-                            Color(0xFF6366F1), // Indigo
-                            Color(0xFFF97316), // Orange / Coral
-                            Color(0xFF10B981), // Emerald Green
-                            Color(0xFF3B82F6), // Vibrant Blue
-                            Color(0xFF8B5CF6), // Purple
-                            Color(0xFFEC4899)  // Pink
-                        )
-
                         LazyColumn(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -394,7 +414,6 @@ fun CatatanFeatureScreen(
                                 state.mataKuliah,
                                 key = { it.id }
                             ) { mk ->
-                                val cardColor = modernCardColors[Math.abs(mk.nama.hashCode()) % modernCardColors.size]
                                 val parts = mk.nama.split(Regex(" [-:] "), limit = 2)
                                 val singkatan = if (parts.size > 1) parts[0].trim() else mk.nama.take(3).uppercase()
                                 val namaLengkap = if (parts.size > 1) parts[1].trim() else mk.nama
@@ -403,7 +422,6 @@ fun CatatanFeatureScreen(
                                     singkatan = singkatan,
                                     namaLengkap = namaLengkap,
                                     subtitle = "Kelola pertemuan & catatan",
-                                    cardColor = cardColor,
                                     showEditControls = isEditMode,
                                     onClick = {
                                         mataKuliahId = mk.id
@@ -547,7 +565,10 @@ fun CatatanFeatureScreen(
                         val filteredCatatan = if (searchQuery.isBlank()) {
                             state.catatan
                         } else {
-                            state.catatan.filter { it.judul.contains(searchQuery, ignoreCase = true) }
+                            state.catatan.filter {
+                                it.judul.contains(searchQuery, ignoreCase = true) ||
+                                    it.isi.contains(searchQuery, ignoreCase = true)
+                            }
                         }
 
                         if (filteredCatatan.isEmpty()) {
@@ -714,23 +735,11 @@ fun CatatanFeatureScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    IconButton(onClick = { /* Format H */ }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Default.Title, contentDescription = "Heading", modifier = Modifier.size(16.dp))
-                                    }
-                                    IconButton(onClick = { /* Attach */ }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Default.AttachFile, contentDescription = "Lampirkan", modifier = Modifier.size(16.dp))
-                                    }
-                                    IconButton(onClick = { /* Bold */ }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Default.FormatBold, contentDescription = "Bold", modifier = Modifier.size(16.dp))
-                                    }
-                                    IconButton(onClick = { /* Italic */ }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Default.FormatItalic, contentDescription = "Italic", modifier = Modifier.size(16.dp))
-                                    }
-                                    IconButton(onClick = { /* Underline */ }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Default.FormatUnderlined, contentDescription = "Underline", modifier = Modifier.size(16.dp))
-                                    }
-                                }
+                                Text(
+                                    text = if (catatanEditId == null) "Catatan baru" else "Perubahan belum disimpan",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
 
                                 Button(
                                     enabled = !state.loading && judul.isNotBlank() && isi.isNotBlank(),
@@ -791,6 +800,8 @@ fun CatatanFeatureScreen(
             title = {
                 Text(
                     when (kind) {
+                        "tambah_semester" -> "Tambah Semester"
+                        "keluar_form" -> "Buang perubahan?"
                         "tambah_matkul" -> "Tambah Mata Kuliah"
                         "edit_matkul" -> "Edit Mata Kuliah"
                         "tambah_pertemuan" -> "Tambah Pertemuan"
@@ -803,7 +814,25 @@ fun CatatanFeatureScreen(
                 )
             },
             text = {
-                if (isTambah || isEdit) {
+                if (kind == "tambah_semester") {
+                    OutlinedTextField(
+                        value = inputSemester,
+                        onValueChange = { inputSemester = it.filter(Char::isDigit).take(1) },
+                        label = { Text("Nomor Semester") },
+                        placeholder = { Text("1 sampai 8") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        colors = aksaOutlinedTextFieldColors(),
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else if (kind == "keluar_form") {
+                    Text(
+                        "Tulisan yang belum disimpan akan hilang. Anda yakin ingin keluar?",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (isTambah || isEdit) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (kind == "tambah_matkul" || kind == "edit_matkul") {
                             OutlinedTextField(
@@ -856,6 +885,28 @@ fun CatatanFeatureScreen(
                     enabled = !state.loading,
                     onClick = {
                         when (kind) {
+                            "tambah_semester" -> {
+                                val semester = inputSemester.toIntOrNull()
+                                when {
+                                    semester == null || semester !in 1..8 ->
+                                        vm.tampilkanError("Semester harus berupa angka 1 sampai 8")
+                                    semester in createdSemesters ->
+                                        vm.tampilkanError("Semester $semester sudah tersedia")
+                                    else -> {
+                                        createdSemesters.add(semester)
+                                        createdSemesters.sort()
+                                        persistSemesters()
+                                        dialog = ""
+                                    }
+                                }
+                            }
+                            "keluar_form" -> {
+                                judul = ""
+                                isi = ""
+                                catatanEditId = null
+                                dialog = ""
+                                kembali()
+                            }
                             "tambah_matkul" -> {
                                 val combinedName = if (inputSingkatan.isNotBlank()) "${inputSingkatan.trim()} - ${inputNamaMatkul.trim()}" else inputNamaMatkul.trim()
                                 vm.tambahMataKuliah(combinedName) { dialog = "" }
@@ -878,9 +929,8 @@ fun CatatanFeatureScreen(
                                 ) { dialog = "" }
                             }
                             "hapus_semester" -> {
-                                if (maxSemester > 1) {
-                                    maxSemester -= 1
-                                }
+                                createdSemesters.remove(semesterHapus)
+                                persistSemesters()
                                 dialog = ""
                             }
                             "hapus_matkul" -> {
@@ -911,11 +961,25 @@ fun CatatanFeatureScreen(
                     },
                     shape = MaterialTheme.shapes.small,
                     colors = if (isTambah || isEdit)
-                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = Color.White)
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
                     else
-                        ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = Color.White)
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        )
                 ) {
-                    Text(if (isTambah || isEdit) "Simpan" else "Hapus", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(
+                        when {
+                            kind == "keluar_form" -> "Buang"
+                            isTambah || isEdit -> "Simpan"
+                            else -> "Hapus"
+                        },
+                        color = if (isTambah || isEdit) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             },
             dismissButton = {
@@ -935,7 +999,6 @@ fun CatatanFeatureScreen(
 private fun ModernSemesterSwipeCard(
     semester: Int,
     subjects: List<MataKuliahCatatan>,
-    cardColor: Color,
     onSemesterClick: () -> Unit,
     onSubjectClick: (MataKuliahCatatan) -> Unit,
     onDeleteSemester: () -> Unit
@@ -966,11 +1029,11 @@ private fun ModernSemesterSwipeCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Hapus", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Hapus", color = MaterialTheme.colorScheme.onError, fontWeight = FontWeight.Bold)
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Hapus Semester",
-                        tint = Color.White,
+                        tint = MaterialTheme.colorScheme.onError,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -980,7 +1043,8 @@ private fun ModernSemesterSwipeCard(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = cardColor),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Row(
@@ -991,6 +1055,7 @@ private fun ModernSemesterSwipeCard(
                     modifier = Modifier
                         .weight(0.38f)
                         .clickable(onClick = onSemesterClick)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -998,12 +1063,12 @@ private fun ModernSemesterSwipeCard(
                         "Semester $semester",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         "${subjects.size} Matkul",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.85f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -1011,13 +1076,13 @@ private fun ModernSemesterSwipeCard(
                     modifier = Modifier
                         .width(1.dp)
                         .height(90.dp)
-                        .background(Color.White.copy(alpha = 0.3f))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
                 )
 
                 Column(
                     modifier = Modifier
                         .weight(0.62f)
-                        .background(Color.Black.copy(alpha = 0.12f))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                         .padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -1025,7 +1090,7 @@ private fun ModernSemesterSwipeCard(
                         Text(
                             "Belum ada mata kuliah",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.7f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(onClick = onSemesterClick)
@@ -1045,7 +1110,7 @@ private fun ModernSemesterSwipeCard(
                                     sub.nama,
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
@@ -1053,7 +1118,7 @@ private fun ModernSemesterSwipeCard(
                                 Icon(
                                     imageVector = Icons.Default.ChevronRight,
                                     contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.8f),
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -1062,7 +1127,7 @@ private fun ModernSemesterSwipeCard(
                             Text(
                                 "+ ${subjects.size - 3} lainnya...",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.85f),
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.clickable(onClick = onSemesterClick).padding(top = 2.dp)
                             )
                         }
@@ -1113,7 +1178,6 @@ private fun ModernSubjectCard(
     singkatan: String,
     namaLengkap: String,
     subtitle: String,
-    cardColor: Color,
     showEditControls: Boolean,
     onClick: () -> Unit,
     onEdit: () -> Unit,
@@ -1123,7 +1187,8 @@ private fun ModernSubjectCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = cardColor),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
@@ -1135,13 +1200,13 @@ private fun ModernSubjectCard(
         ) {
             Surface(
                 shape = MaterialTheme.shapes.medium,
-                color = Color.White.copy(alpha = 0.25f)
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Text(
                     text = singkatan,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                 )
             }
@@ -1154,14 +1219,14 @@ private fun ModernSubjectCard(
                     namaLengkap,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1175,7 +1240,7 @@ private fun ModernSubjectCard(
                     IconButton(
                         onClick = onEdit,
                         modifier = Modifier.size(32.dp),
-                        colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
@@ -1187,7 +1252,7 @@ private fun ModernSubjectCard(
                     IconButton(
                         onClick = onDelete,
                         modifier = Modifier.size(32.dp),
-                        colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
+                        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,

@@ -13,6 +13,17 @@ class CatatanRepositoryImpl(
     private val client: SupabaseClient
 ) : CatatanRepository {
 
+    override suspend fun semuaMataKuliah(): List<MataKuliahCatatan> {
+        return client.from("mata_kuliah")
+            .select {
+                filter { eq("user_id", uid()) }
+                order("semester", Order.ASCENDING)
+                order("nama", Order.ASCENDING)
+            }
+            .decodeList<MataKuliahDto>()
+            .map { it.toDomain() }
+    }
+
     private fun uid(): String {
         return client.auth.currentUserOrNull()?.id
             ?: error(
