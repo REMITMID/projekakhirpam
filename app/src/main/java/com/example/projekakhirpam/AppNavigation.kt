@@ -29,6 +29,7 @@ import com.example.projekakhirpam.presentation.home.HomeScreen
 import com.example.projekakhirpam.presentation.home.MoreFeaturesScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.PdfViewerScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiDetailScreen
+import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiFeatureScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiFormScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiListScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiViewModel
@@ -182,14 +183,14 @@ fun AppNavigation(
 
             // --- FITUR 5: KOLEKSI REFERENSI (FITURMU) ---
             composable("referensi_list") {
-                ReferensiListScreen(
+                ReferensiFeatureScreen(
                     viewModel = referensiViewModel,
                     onNavigateRoute = { route -> navigateToMain(route) },
                     onNavigateToDetail = { referensiId ->
                         navController.navigate("referensi_detail/$referensiId")
                     },
-                    onNavigateToAdd = {
-                        navController.navigate("referensi_form")
+                    onNavigateToAdd = { mataKuliahId ->
+                        navController.navigate("referensi_form?mataKuliahId=$mataKuliahId")
                     }
                 )
             }
@@ -220,12 +221,14 @@ fun AppNavigation(
                     onBackClick = { navController.popBackStack() }
                 )
             }
-            composable("referensi_form?id={id}") { backStackEntry ->
+            composable("referensi_form?id={id}&mataKuliahId={mataKuliahId}") { backStackEntry ->
                 val idString = backStackEntry.arguments?.getString("id")
                 val referensiId = idString?.toIntOrNull()
+                val mataKuliahId = backStackEntry.arguments?.getString("mataKuliahId")
 
                 ReferensiFormScreen(
                     referensiId = referensiId,
+                    mataKuliahId = mataKuliahId,
                     viewModel = referensiViewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )

@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 data class Referensi(
     @SerialName("id") val id: Int = 0,
     @SerialName("user_id") val userId: String = "",
+    @SerialName("mata_kuliah_id") val mataKuliahId: String = "",
     @SerialName("judul") val judul: String,
     @SerialName("penulis") val penulis: String,
     @SerialName("tahun_terbit") val tahunTerbit: String,

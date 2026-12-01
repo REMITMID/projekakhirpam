@@ -64,6 +64,9 @@ class DemoReferensiRepository : ReferensiRepository {
     )
 
     override suspend fun getSemuaReferensi(): Flow<List<Referensi>> = items.asStateFlow()
+    override suspend fun getReferensiByMataKuliah(mataKuliahId: String): List<Referensi> {
+        return items.value.filter { it.mataKuliahId == mataKuliahId }
+    }
     override suspend fun getReferensiById(id: Int): Referensi? = items.value.find { it.id == id }
     override suspend fun tambahReferensi(referensi: Referensi) {
         val nextId = (items.value.maxOfOrNull { it.id } ?: 0) + 1
@@ -78,6 +81,10 @@ class DemoReferensiRepository : ReferensiRepository {
     override suspend fun uploadPdfFile(bytes: ByteArray, fileName: String): String {
         return "https://example.com/demo_$fileName"
     }
+    override suspend fun mataKuliah(semester: Int): List<MataKuliahCatatan> = emptyList()
+    override suspend fun tambahMataKuliah(semester: Int, nama: String) {}
+    override suspend fun updateMataKuliah(id: String, nama: String) {}
+    override suspend fun hapusMataKuliah(id: String) {}
 }
 
 class DemoCatatanRepository : CatatanRepository {

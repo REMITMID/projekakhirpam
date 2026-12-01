@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.projekakhirpam.domain.model.MataKuliahCatatan
 import com.example.projekakhirpam.domain.model.Referensi
 import com.example.projekakhirpam.domain.repository.ReferensiRepository
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +16,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+data class ReferensiUiState(
+    val semester: Int = 1,
+    val mataKuliah: List<MataKuliahCatatan> = emptyList(),
+    val semesterMataKuliahMap: Map<Int, List<MataKuliahCatatan>> = emptyMap(),
+    val referensiList: List<Referensi> = emptyList(),
+    val loading: Boolean = false,
+    val error: String? = null
+)
+
 class ReferensiViewModel(private val repository: ReferensiRepository) : ViewModel() {
+
+    private val _ui = MutableStateFlow(ReferensiUiState())
+    val ui: StateFlow<ReferensiUiState> = _ui.asStateFlow()
 
     private val _referensiList = MutableStateFlow<List<Referensi>>(emptyList())
     val referensiList: StateFlow<List<Referensi>> = _referensiList.asStateFlow()
@@ -30,18 +43,102 @@ class ReferensiViewModel(private val repository: ReferensiRepository) : ViewMode
         loadReferensi()
     }
 
-    fun loadReferensi() {
+    private fun task(action: suspend () -> Unit) =
         viewModelScope.launch {
+            _ui.value = _ui.value.copy(loading = true, error = null)
             _isLoading.value = true
             _error.value = null
+
             try {
-                _referensiList.value = repository.getSemuaReferensi().first()
+                action()
             } catch (e: Exception) {
-                _error.value = e.message ?: "Gagal memuat data referensi"
+                val msg = e.message ?: "Terjadi kesalahan"
+                _ui.value = _ui.value.copy(error = msg)
+                _error.value = msg
             } finally {
+                _ui.value = _ui.value.copy(loading = false)
                 _isLoading.value = false
             }
         }
+
+    fun loadReferensi() = task {
+        val list = repository.getSemuaReferensi().first()
+        _referensiList.value = list
+        _ui.value = _ui.value.copy(referensiList = list)
+    }
+
+    fun pilihSemester(semester: Int) = task {
+        _ui.value = _ui.value.copy(
+            semester = semester,
+            mataKuliah = emptyList()
+        )
+
+        val mkList = repository.mataKuliah(semester)
+        val currentMap = _ui.value.semesterMataKuliahMap.toMutableMap()
+        currentMap[semester] = mkList
+
+        _ui.value = _ui.value.copy(
+            mataKuliah = mkList,
+            semesterMataKuliahMap = currentMap
+        )
+    }
+
+    fun loadAllSemestersMataKuliah(maxSem: Int) = task {
+        val map = mutableMapOf<Int, List<MataKuliahCatatan>>()
+        for (sem in 1..maxSem) {
+            map[sem] = repository.mataKuliah(sem)
+        }
+        _ui.value = _ui.value.copy(semesterMataKuliahMap = map)
+    }
+
+    fun tambahMataKuliah(nama: String, selesai: () -> Unit) = task {
+        require(nama.isNotBlank()) { "Nama mata kuliah wajib diisi" }
+        repository.tambahMataKuliah(_ui.value.semester, nama)
+
+        val mkList = repository.mataKuliah(_ui.value.semester)
+        val currentMap = _ui.value.semesterMataKuliahMap.toMutableMap()
+        currentMap[_ui.value.semester] = mkList
+
+        _ui.value = _ui.value.copy(
+            mataKuliah = mkList,
+            semesterMataKuliahMap = currentMap
+        )
+        selesai()
+    }
+
+    fun updateMataKuliah(id: String, nama: String, selesai: () -> Unit) = task {
+        require(nama.isNotBlank()) { "Nama mata kuliah tidak boleh kosong" }
+        repository.updateMataKuliah(id, nama)
+
+        val mkList = repository.mataKuliah(_ui.value.semester)
+        val currentMap = _ui.value.semesterMataKuliahMap.toMutableMap()
+        currentMap[_ui.value.semester] = mkList
+
+        _ui.value = _ui.value.copy(
+            mataKuliah = mkList,
+            semesterMataKuliahMap = currentMap
+        )
+        selesai()
+    }
+
+    fun hapusMataKuliah(id: String, selesai: () -> Unit) = task {
+        repository.hapusMataKuliah(id)
+
+        val mkList = repository.mataKuliah(_ui.value.semester)
+        val currentMap = _ui.value.semesterMataKuliahMap.toMutableMap()
+        currentMap[_ui.value.semester] = mkList
+
+        _ui.value = _ui.value.copy(
+            mataKuliah = mkList,
+            semesterMataKuliahMap = currentMap
+        )
+        selesai()
+    }
+
+    fun bukaMataKuliah(mataKuliahId: String) = task {
+        val list = repository.getReferensiByMataKuliah(mataKuliahId)
+        _referensiList.value = list
+        _ui.value = _ui.value.copy(referensiList = list)
     }
 
     fun uploadPdfFile(bytes: ByteArray, fileName: String, onUploaded: (String?) -> Unit) {
@@ -126,14 +223,20 @@ class ReferensiViewModel(private val repository: ReferensiRepository) : ViewMode
                 }
             } finally {
                 _isLoading.value = false
+                _ui.value = _ui.value.copy(loading = false)
             }
         }
     }
 
-    fun hapusReferensi(id: Int) {
+    fun hapusReferensi(id: Int, onDeleted: () -> Unit = {}) {
         viewModelScope.launch {
-            repository.hapusReferensi(id)
-            loadReferensi()
+            try {
+                repository.hapusReferensi(id)
+                loadReferensi()
+                withContext(Dispatchers.Main) { onDeleted() }
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Gagal menghapus referensi"
+            }
         }
     }
 
@@ -150,5 +253,10 @@ class ReferensiViewModel(private val repository: ReferensiRepository) : ViewMode
             loadReferensi()
             onSaved()
         }
+    }
+
+    fun bersihkanError() {
+        _ui.value = _ui.value.copy(error = null)
+        _error.value = null
     }
 }

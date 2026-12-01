@@ -27,6 +27,7 @@ import com.example.projekakhirpam.presentation.components.aksaOutlinedTextFieldC
 @Composable
 fun ReferensiFormScreen(
     referensiId: Int? = null,
+    mataKuliahId: String? = null,
     viewModel: ReferensiViewModel,
     onNavigateBack: () -> Unit
 ) {
@@ -40,6 +41,7 @@ fun ReferensiFormScreen(
     var urlReferensi by remember { mutableStateOf("") }
     var existingFileUrl by remember { mutableStateOf<String?>(null) }
     var catatan by remember { mutableStateOf("") }
+    var fetchedMkId by remember { mutableStateOf("") }
 
     var selectedPdfUri by remember { mutableStateOf<Uri?>(null) }
     var selectedPdfFileName by remember { mutableStateOf<String?>(null) }
@@ -69,6 +71,7 @@ fun ReferensiFormScreen(
                     urlReferensi = item.urlReferensi
                     existingFileUrl = item.fileUrl
                     catatan = item.catatan
+                    fetchedMkId = item.mataKuliahId
                 }
             }
         }
@@ -231,8 +234,11 @@ fun ReferensiFormScreen(
                     isSaving = true
                     savingStatusText = "Menyimpan data & memproses PDF..."
 
+                    val targetMkId = if (isEditMode) fetchedMkId else (mataKuliahId ?: "")
+
                     val item = Referensi(
                         id = referensiId ?: 0,
+                        mataKuliahId = targetMkId,
                         judul = judul.trim(),
                         penulis = penulis.trim(),
                         tahunTerbit = tahunTerbit.trim(),

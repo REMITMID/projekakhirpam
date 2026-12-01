@@ -112,6 +112,8 @@ fun ReferensiDetailScreen(
                         Spacer(modifier = Modifier.weight(1f, fill = false))
                         Spacer(modifier = Modifier.height(24.dp))
 
+                        var showDeleteDialog by remember { mutableStateOf(false) }
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -123,15 +125,37 @@ fun ReferensiDetailScreen(
                                 Text("Edit")
                             }
                             Button(
-                                onClick = {
-                                    viewModel.hapusReferensi(referensiId)
-                                    onNavigateBack()
-                                },
+                                onClick = { showDeleteDialog = true },
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text("Hapus")
                             }
+                        }
+
+                        if (showDeleteDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showDeleteDialog = false },
+                                title = { Text("Hapus Referensi?") },
+                                text = { Text("Referensi \"${item.judul}\" akan dihapus permanen. Aksi ini tidak dapat dibatalkan.") },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            showDeleteDialog = false
+                                            viewModel.hapusReferensi(referensiId)
+                                            onNavigateBack()
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                    ) {
+                                        Text("Hapus", color = androidx.compose.ui.graphics.Color.White)
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showDeleteDialog = false }) {
+                                        Text("Batal")
+                                    }
+                                }
+                            )
                         }
                     }
                 }
