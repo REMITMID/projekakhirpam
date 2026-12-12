@@ -124,7 +124,7 @@ class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiR
 
     override suspend fun tambahReferensi(referensi: Referensi) {
         val userId = getUserId()
-        val mkId = referensi.mataKuliahId.ifBlank { null }
+        val mkId = referensi.mataKuliahId?.ifBlank { null }
         try {
             val dto = ReferensiInsertDto(
                 userId = userId,
