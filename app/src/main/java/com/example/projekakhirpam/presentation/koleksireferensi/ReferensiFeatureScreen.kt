@@ -61,15 +61,12 @@ fun ReferensiFeatureScreen(
     var hapusId by remember { mutableStateOf("") }
     var editId by remember { mutableStateOf("") }
     var semesterHapus by rememberSaveable { mutableIntStateOf(0) }
-    val createdSemesters = rememberSaveable {
+    val createdSemesters = remember {
         mutableStateListOf<Int>().apply {
-            addAll(
-                semesterPreferences
-                    .getStringSet("created_semesters", emptySet())
-                    .orEmpty()
-                    .mapNotNull { it.toIntOrNull() }
-                    .sorted()
-            )
+            val saved = semesterPreferences.getStringSet("created_semesters", null)
+            val initial = saved?.mapNotNull { it.toIntOrNull() }?.sorted()
+                ?: listOf(1, 2, 3, 4, 5, 6, 7, 8)
+            addAll(initial)
         }
     }
 
