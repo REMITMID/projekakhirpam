@@ -36,6 +36,7 @@ fun ReferensiFormScreen(
     referensiId: Int? = null,
     presetSemester: Int? = null,
     presetMataKuliah: String? = null,
+    mataKuliahId: String? = null,
     viewModel: ReferensiViewModel,
     onNavigateBack: () -> Unit
 ) {
@@ -384,8 +385,7 @@ fun ReferensiFormScreen(
 
                     val item = Referensi(
                         id = referensiId ?: 0,
-                        semester = presetSemester,
-                        mataKuliah = presetMataKuliah,
+                        mataKuliahId = mataKuliahId ?: "",
                         judul = judul.trim(),
                         penulis = penulis.trim(),
                         tahunTerbit = tahunTerbit.trim(),

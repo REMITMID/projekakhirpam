@@ -29,10 +29,9 @@ import com.example.projekakhirpam.presentation.home.HomeScreen
 import com.example.projekakhirpam.presentation.home.MoreFeaturesScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.PdfViewerScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiDetailScreen
+import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiFeatureScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiFormScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiListScreen
-import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiMataKuliahScreen
-import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiSemesterScreen
 import com.example.projekakhirpam.presentation.koleksireferensi.ReferensiViewModel
 import com.example.projekakhirpam.presentation.jadwal.JadwalDetailScreen
 import com.example.projekakhirpam.presentation.jadwal.JadwalFormScreen
@@ -53,7 +52,9 @@ fun AppNavigation(
     catatanRepository: CatatanRepository,
     dosenViewModel: DosenViewModel = viewModel(),
     tugasViewModel: TugasViewModel = viewModel(factory = TugasViewModel.Factory),
-    jadwalViewModel: JadwalViewModel = viewModel(factory = JadwalViewModel.Factory)
+    jadwalViewModel: JadwalViewModel = viewModel(factory = JadwalViewModel.Factory),
+    themeMode: String = "system",
+    onThemeModeChange: (String) -> Unit = {}
 ) {
     var isLoading by remember { mutableStateOf(true) }
     var startDestination by remember { mutableStateOf("welcome") }
@@ -160,7 +161,15 @@ fun AppNavigation(
                         }
                     },
                     onBackClick = { navController.popBackStack() },
-                    onNavigateRoute = { route -> navigateToMain(route) }
+                    onNavigateRoute = { route -> navigateToMain(route) },
+                    onOpenAppearance = {
+                        val nextMode = when (themeMode) {
+                            "dark" -> "light"
+                            "light" -> "system"
+                            else -> "dark"
+                        }
+                        onThemeModeChange(nextMode)
+                    }
                 )
             }
 
@@ -184,44 +193,14 @@ fun AppNavigation(
 
             // --- FITUR 5: KOLEKSI REFERENSI (FITURMU) ---
             composable("referensi_list") {
-                ReferensiSemesterScreen(
+                ReferensiFeatureScreen(
                     viewModel = referensiViewModel,
-                    onNavigateToMataKuliah = { semester ->
-                        navController.navigate("referensi_matakuliah/$semester")
-                    }
-                )
-            }
-            composable("referensi_matakuliah/{semester}") { backStackEntry ->
-                val semString = backStackEntry.arguments?.getString("semester")
-                val semester = semString?.toIntOrNull() ?: 1
-
-                ReferensiMataKuliahScreen(
-                    semester = semester,
-                    viewModel = referensiViewModel,
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToReferensiList = { sem, mk ->
-                        val encodedMk = Uri.encode(mk)
-                        navController.navigate("referensi_items/$sem/$encodedMk")
-                    }
-                )
-            }
-            composable("referensi_items/{semester}/{matakuliah}") { backStackEntry ->
-                val semString = backStackEntry.arguments?.getString("semester")
-                val semester = semString?.toIntOrNull() ?: 1
-                val matakuliah = backStackEntry.arguments?.getString("matakuliah").orEmpty()
-
-                ReferensiListScreen(
-                    semester = semester,
-                    mataKuliah = matakuliah,
-                    viewModel = referensiViewModel,
-                    onNavigateBack = { navController.popBackStack() },
                     onNavigateRoute = { route -> navigateToMain(route) },
                     onNavigateToDetail = { referensiId ->
                         navController.navigate("referensi_detail/$referensiId")
                     },
-                    onNavigateToAdd = {
-                        val encodedMk = Uri.encode(matakuliah)
-                        navController.navigate("referensi_form?semester=$semester&matakuliah=$encodedMk")
+                    onNavigateToAdd = { mataKuliahId ->
+                        navController.navigate("referensi_form?matakuliah_id=$mataKuliahId")
                     }
                 )
             }
@@ -243,16 +222,22 @@ fun AppNavigation(
                     }
                 )
             }
-            composable("referensi_form?id={id}&semester={semester}&matakuliah={matakuliah}") { backStackEntry ->
+            composable("referensi_form?id={id}") { backStackEntry ->
                 val idString = backStackEntry.arguments?.getString("id")
                 val referensiId = idString?.toIntOrNull()
-                val semester = backStackEntry.arguments?.getString("semester")?.toIntOrNull()
-                val matakuliah = backStackEntry.arguments?.getString("matakuliah")
 
                 ReferensiFormScreen(
                     referensiId = referensiId,
-                    presetSemester = semester,
-                    presetMataKuliah = matakuliah,
+                    viewModel = referensiViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            composable("referensi_form?matakuliah_id={matakuliah_id}") { backStackEntry ->
+                val mataKuliahId = backStackEntry.arguments?.getString("matakuliah_id")
+
+                ReferensiFormScreen(
+                    referensiId = null,
+                    mataKuliahId = mataKuliahId,
                     viewModel = referensiViewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )
@@ -260,8 +245,6 @@ fun AppNavigation(
             composable("referensi_form") {
                 ReferensiFormScreen(
                     referensiId = null,
-                    presetSemester = null,
-                    presetMataKuliah = null,
                     viewModel = referensiViewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )
@@ -275,22 +258,11 @@ fun AppNavigation(
                     onBackClick = { navController.popBackStack() }
                 )
             }
-            composable("referensi_form?id={id}") { backStackEntry ->
-                val idString = backStackEntry.arguments?.getString("id")
-                val referensiId = idString?.toIntOrNull()
-
-                ReferensiFormScreen(
-                    referensiId = referensiId,
-                    viewModel = referensiViewModel,
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
 
             // --- FITUR CATATAN AKADEMIK ---
             composable("catatan_list") {
                 CatatanFeatureScreen(
-                    repository = catatanRepository,
-                    onNavigateRoute = { route -> navigateToMain(route) }
+                    repository = catatanRepository
                 )
             }
 
