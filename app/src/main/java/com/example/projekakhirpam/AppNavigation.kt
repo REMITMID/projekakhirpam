@@ -237,8 +237,7 @@ fun AppNavigation(
             // --- FITUR CATATAN AKADEMIK ---
             composable("catatan_list") {
                 CatatanFeatureScreen(
-                    repository = catatanRepository,
-                    onNavigateRoute = { route -> navigateToMain(route) }
+                    repository = catatanRepository
                 )
             }
 

@@ -10,16 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class CatatanUiState(
-    val semester: Int = 1,
-    val mataKuliah: List<MataKuliahCatatan> = emptyList(),
-    val semesterMataKuliahMap: Map<Int, List<MataKuliahCatatan>> = emptyMap(),
-    val pertemuan: List<PertemuanCatatan> = emptyList(),
-    val catatan: List<CatatanAkademik> = emptyList(),
-    val loading: Boolean = false,
-    val error: String? = null
-)
-
 class CatatanViewModel(
     private val repo: CatatanRepository
 ) : ViewModel() {

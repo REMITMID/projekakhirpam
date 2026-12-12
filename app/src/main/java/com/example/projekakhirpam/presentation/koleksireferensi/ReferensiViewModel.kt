@@ -259,4 +259,9 @@ class ReferensiViewModel(private val repository: ReferensiRepository) : ViewMode
         _ui.value = _ui.value.copy(error = null)
         _error.value = null
     }
+
+    fun tampilkanError(message: String) {
+        _ui.value = _ui.value.copy(error = message)
+        _error.value = message
+    }
 }
