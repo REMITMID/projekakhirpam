@@ -41,6 +41,17 @@ private data class ReferensiInsertDtoWithoutFileUrl(
     @SerialName("catatan") val catatan: String
 )
 
+@Serializable
+private data class ReferensiInsertDtoPlain(
+    @SerialName("user_id") val userId: String,
+    @SerialName("judul") val judul: String,
+    @SerialName("penulis") val penulis: String,
+    @SerialName("tahun_terbit") val tahunTerbit: String,
+    @SerialName("kategori") val kategori: String,
+    @SerialName("url_referensi") val urlReferensi: String,
+    @SerialName("catatan") val catatan: String
+)
+
 class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiRepository {
 
     private val table = supabase.postgrest["koleksi_referensi"]
@@ -75,24 +86,40 @@ class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiR
     }
 
     override suspend fun getReferensiByMataKuliah(mataKuliahId: String): List<Referensi> {
-        val userId = getUserId()
-        return table.select {
-            filter {
-                eq("user_id", userId)
-                eq("mata_kuliah_id", mataKuliahId)
+        val userId = supabase.auth.currentUserOrNull()?.id ?: return emptyList()
+        return try {
+            table.select {
+                filter {
+                    eq("user_id", userId)
+                    eq("mata_kuliah_id", mataKuliahId)
+                }
+                order("created_at", Order.DESCENDING)
+            }.decodeList<Referensi>()
+        } catch (_: Exception) {
+            // Fallback jika kolom mata_kuliah_id belum ada di Supabase database
+            try {
+                table.select {
+                    filter { eq("user_id", userId) }
+                    order("created_at", Order.DESCENDING)
+                }.decodeList<Referensi>()
+            } catch (_: Exception) {
+                emptyList()
             }
-            order("created_at", Order.DESCENDING)
-        }.decodeList<Referensi>()
+        }
     }
 
     override suspend fun getReferensiById(id: Int): Referensi? {
         val userId = getUserId()
-        return table.select {
-            filter {
-                eq("id", id)
-                eq("user_id", userId)
-            }
-        }.decodeSingleOrNull<Referensi>()
+        return try {
+            table.select {
+                filter {
+                    eq("id", id)
+                    eq("user_id", userId)
+                }
+            }.decodeSingleOrNull<Referensi>()
+        } catch (_: Exception) {
+            null
+        }
     }
 
     override suspend fun tambahReferensi(referensi: Referensi) {
@@ -112,18 +139,31 @@ class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiR
             )
             table.insert(dto)
         } catch (e: Exception) {
-            if (e.message?.contains("file_url") == true || e.message?.contains("mata_kuliah_id") == true) {
-                val fallbackDto = ReferensiInsertDtoWithoutFileUrl(
-                    userId = userId,
-                    mataKuliahId = mkId,
-                    judul = referensi.judul,
-                    penulis = referensi.penulis,
-                    tahunTerbit = referensi.tahunTerbit,
-                    kategori = referensi.kategori,
-                    urlReferensi = referensi.urlReferensi,
-                    catatan = referensi.catatan
-                )
-                table.insert(fallbackDto)
+            if (e.message?.contains("mata_kuliah_id") == true || e.message?.contains("file_url") == true) {
+                try {
+                    val fallbackDto = ReferensiInsertDtoWithoutFileUrl(
+                        userId = userId,
+                        mataKuliahId = mkId,
+                        judul = referensi.judul,
+                        penulis = referensi.penulis,
+                        tahunTerbit = referensi.tahunTerbit,
+                        kategori = referensi.kategori,
+                        urlReferensi = referensi.urlReferensi,
+                        catatan = referensi.catatan
+                    )
+                    table.insert(fallbackDto)
+                } catch (_: Exception) {
+                    val plainDto = ReferensiInsertDtoPlain(
+                        userId = userId,
+                        judul = referensi.judul,
+                        penulis = referensi.penulis,
+                        tahunTerbit = referensi.tahunTerbit,
+                        kategori = referensi.kategori,
+                        urlReferensi = referensi.urlReferensi,
+                        catatan = referensi.catatan
+                    )
+                    table.insert(plainDto)
+                }
             } else {
                 throw e
             }
@@ -153,52 +193,62 @@ class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiR
 
     // Mata Kuliah methods
     override suspend fun mataKuliah(semester: Int): List<MataKuliahCatatan> {
-        val userId = getUserId()
-        return supabase.from("mata_kuliah")
-            .select {
-                filter {
-                    eq("user_id", userId)
-                    eq("semester", semester)
+        val userId = supabase.auth.currentUserOrNull()?.id ?: return emptyList()
+        return try {
+            supabase.from("mata_kuliah")
+                .select {
+                    filter {
+                        eq("user_id", userId)
+                        eq("semester", semester)
+                    }
+                    order("nama", Order.ASCENDING)
                 }
-                order("nama", Order.ASCENDING)
-            }
-            .decodeList<MataKuliahDto>()
-            .map { it.toDomain() }
+                .decodeList<MataKuliahDto>()
+                .map { it.toDomain() }
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     override suspend fun tambahMataKuliah(semester: Int, nama: String) {
-        val userId = getUserId()
-        supabase.from("mata_kuliah")
-            .insert(
-                MataKuliahInsert(
-                    userId = userId,
-                    semester = semester,
-                    nama = nama.trim()
+        val userId = supabase.auth.currentUserOrNull()?.id ?: return
+        try {
+            supabase.from("mata_kuliah")
+                .insert(
+                    MataKuliahInsert(
+                        userId = userId,
+                        semester = semester,
+                        nama = nama.trim()
+                    )
                 )
-            )
+        } catch (_: Exception) {}
     }
 
     override suspend fun updateMataKuliah(id: String, nama: String) {
-        val userId = getUserId()
-        supabase.from("mata_kuliah")
-            .update(
-                mapOf("nama" to nama.trim())
-            ) {
-                filter {
-                    eq("id", id)
-                    eq("user_id", userId)
+        val userId = supabase.auth.currentUserOrNull()?.id ?: return
+        try {
+            supabase.from("mata_kuliah")
+                .update(
+                    mapOf("nama" to nama.trim())
+                ) {
+                    filter {
+                        eq("id", id)
+                        eq("user_id", userId)
+                    }
                 }
-            }
+        } catch (_: Exception) {}
     }
 
     override suspend fun hapusMataKuliah(id: String) {
-        val userId = getUserId()
-        supabase.from("mata_kuliah")
-            .delete {
-                filter {
-                    eq("id", id)
-                    eq("user_id", userId)
+        val userId = supabase.auth.currentUserOrNull()?.id ?: return
+        try {
+            supabase.from("mata_kuliah")
+                .delete {
+                    filter {
+                        eq("id", id)
+                        eq("user_id", userId)
+                    }
                 }
-            }
+        } catch (_: Exception) {}
     }
 }
