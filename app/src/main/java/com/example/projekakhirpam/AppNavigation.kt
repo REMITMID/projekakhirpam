@@ -39,6 +39,7 @@ import com.example.projekakhirpam.presentation.jadwal.JadwalListScreen
 import com.example.projekakhirpam.presentation.jadwal.JadwalUiState
 import com.example.projekakhirpam.presentation.jadwal.JadwalViewModel
 import com.example.projekakhirpam.presentation.profile.ProfileScreen
+import com.example.projekakhirpam.presentation.profile.AppearanceScreen
 import com.example.projekakhirpam.presentation.components.AksaBottomNavigation
 import com.example.projekakhirpam.presentation.tugas.*
 
@@ -52,7 +53,9 @@ fun AppNavigation(
     catatanRepository: CatatanRepository,
     dosenViewModel: DosenViewModel = viewModel(),
     tugasViewModel: TugasViewModel = viewModel(factory = TugasViewModel.Factory),
-    jadwalViewModel: JadwalViewModel = viewModel(factory = JadwalViewModel.Factory)
+    jadwalViewModel: JadwalViewModel = viewModel(factory = JadwalViewModel.Factory),
+    themeMode: String = "system",
+    onThemeModeChange: (String) -> Unit = {}
 ) {
     var isLoading by remember { mutableStateOf(true) }
     var startDestination by remember { mutableStateOf("welcome") }
@@ -87,7 +90,7 @@ fun AppNavigation(
     } else {
         val backStackEntry by navController.currentBackStackEntryAsState()
         val currentRoute = backStackEntry?.destination?.route.orEmpty()
-        val showMainNavigation = currentRoute !in setOf("splash", "welcome", "login", "signup")
+        val showMainNavigation = currentRoute !in setOf("splash", "welcome", "login", "signup", "appearance")
 
         Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
@@ -159,7 +162,15 @@ fun AppNavigation(
                         }
                     },
                     onBackClick = { navController.popBackStack() },
-                    onNavigateRoute = { route -> navigateToMain(route) }
+                    onNavigateRoute = { route -> navigateToMain(route) },
+                    onOpenAppearance = { navController.navigate("appearance") }
+                )
+            }
+            composable("appearance") {
+                AppearanceScreen(
+                    selectedMode = themeMode,
+                    onModeSelected = onThemeModeChange,
+                    onBackClick = { navController.popBackStack() }
                 )
             }
 

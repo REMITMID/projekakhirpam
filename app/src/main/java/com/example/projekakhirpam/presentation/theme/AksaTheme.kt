@@ -118,9 +118,14 @@ private val AksaShapes = Shapes(
 
 @Composable
 fun AksaTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    themeMode: String = "system",
     content: @Composable () -> Unit
 ) {
+    val darkTheme = when (themeMode) {
+        "light" -> false
+        "dark" -> true
+        else -> isSystemInDarkTheme()
+    }
     val colorScheme = if (darkTheme) AksaDarkColors else AksaLightColors
     val view = LocalView.current
     if (!view.isInEditMode) {

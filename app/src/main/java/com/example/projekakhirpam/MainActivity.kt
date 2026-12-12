@@ -6,6 +6,10 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.rememberNavController
 import com.example.projekakhirpam.core.network.SupabaseProvider
@@ -36,8 +40,12 @@ class MainActivity : ComponentActivity() {
         val referensiViewModel = ReferensiViewModel(referensiRepository)
         val dosenViewModel = DosenViewModel(dosenRepository)
 
+        val appearancePrefs = getSharedPreferences("appearance", MODE_PRIVATE)
         setContent {
-            AksaTheme {
+            var themeMode by rememberSaveable {
+                mutableStateOf(appearancePrefs.getString("theme_mode", "system") ?: "system")
+            }
+            AksaTheme(themeMode = themeMode) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -50,7 +58,12 @@ class MainActivity : ComponentActivity() {
                         referensiViewModel = referensiViewModel,
                         authRepository = authRepository,
                         catatanRepository = catatanRepository,
-                        dosenViewModel = dosenViewModel
+                        dosenViewModel = dosenViewModel,
+                        themeMode = themeMode,
+                        onThemeModeChange = { selectedMode ->
+                            themeMode = selectedMode
+                            appearancePrefs.edit().putString("theme_mode", selectedMode).apply()
+                        }
                     )
                 }
             }
