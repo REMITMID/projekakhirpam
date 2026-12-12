@@ -25,6 +25,8 @@ class DemoAuthRepository : AuthRepository {
 
     override suspend fun signUp(email: String, pass: String): Result<User> = login(email, pass)
     override suspend fun getCurrentUser(): User? = signedInUser
+    override suspend fun uploadProfileImage(bytes: ByteArray, fileExtension: String): Result<String> =
+        Result.success("https://example.com/demo-profile.$fileExtension")
     override suspend fun logout(): Result<Unit> {
         signedInUser = null
         return Result.success(Unit)
