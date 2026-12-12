@@ -2,7 +2,10 @@ package com.example.projekakhirpam.presentation.profile
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.content.Context
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -41,11 +44,85 @@ import com.example.projekakhirpam.domain.model.User
 import com.example.projekakhirpam.domain.repository.AuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.net.URL
 
 private const val PAGE_MENU = "menu"
 private const val PAGE_PROFILE = "profile"
+private const val MAX_PROFILE_IMAGE_SIZE = 1600
+
+private data class PreparedProfileImage(
+    val bitmap: Bitmap,
+    val bytes: ByteArray
+)
+
+private fun prepareProfileImage(context: Context, uri: Uri): PreparedProfileImage {
+    val resolver = context.contentResolver
+    val decoded = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        runCatching {
+            val source = ImageDecoder.createSource(resolver, uri)
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                val scale = minOf(
+                    1f,
+                    MAX_PROFILE_IMAGE_SIZE.toFloat() / info.size.width,
+                    MAX_PROFILE_IMAGE_SIZE.toFloat() / info.size.height
+                )
+                decoder.setTargetSize(
+                    (info.size.width * scale).toInt().coerceAtLeast(1),
+                    (info.size.height * scale).toInt().coerceAtLeast(1)
+                )
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        }.getOrElse { decodeWithBitmapFactory(resolver, uri) }
+    } else {
+        decodeWithBitmapFactory(resolver, uri)
+    }
+    val scale = minOf(
+        1f,
+        MAX_PROFILE_IMAGE_SIZE.toFloat() / decoded.width,
+        MAX_PROFILE_IMAGE_SIZE.toFloat() / decoded.height
+    )
+    val bitmap = if (scale < 1f) {
+        Bitmap.createScaledBitmap(
+            decoded,
+            (decoded.width * scale).toInt().coerceAtLeast(1),
+            (decoded.height * scale).toInt().coerceAtLeast(1),
+            true
+        )
+    } else {
+        decoded
+    }
+
+    val output = ByteArrayOutputStream()
+    check(bitmap.compress(Bitmap.CompressFormat.JPEG, 82, output)) {
+        "Gambar tidak dapat diproses"
+    }
+    return PreparedProfileImage(bitmap, output.toByteArray())
+}
+
+private fun decodeWithBitmapFactory(
+    resolver: android.content.ContentResolver,
+    uri: Uri
+): Bitmap {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        ?: error("Gambar tidak dapat dibaca")
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+        error("Format gambar tidak didukung oleh perangkat")
+    }
+
+    var sampleSize = 1
+    while (bounds.outWidth / sampleSize > MAX_PROFILE_IMAGE_SIZE * 2 ||
+        bounds.outHeight / sampleSize > MAX_PROFILE_IMAGE_SIZE * 2
+    ) {
+        sampleSize *= 2
+    }
+    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        ?: error("Gambar tidak dapat dibaca")
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,25 +152,22 @@ fun ProfileScreen(
     val prefs = remember(context) { context.getSharedPreferences("profile", 0) }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             isUploading = true
             uploadError = null
             runCatching {
-                val bytes = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: error("Gambar tidak dapat dibaca")
+                val prepared = withContext(Dispatchers.IO) {
+                    prepareProfileImage(context, uri)
                 }
-                val extension = context.contentResolver.getType(uri)
-                    ?.substringAfterLast('/')
-                    ?.takeIf { it.isNotBlank() } ?: "jpg"
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                    ?: error("Format gambar tidak didukung")
-                val url = authRepository.uploadProfileImage(bytes, extension).getOrThrow()
+                // Tampilkan pratinjau lokal terlebih dahulu agar pengguna tidak menunggu jaringan.
+                profileBitmap = prepared.bitmap
+                val url = withTimeout(45_000L) {
+                    authRepository.uploadProfileImage(prepared.bytes, "jpg").getOrThrow()
+                }
                 profileImageUrl = url
-                profileBitmap = bitmap
                 user?.id?.let { id -> prefs.edit().putString("avatar_$id", url).apply() }
             }.onFailure { uploadError = it.message ?: "Gagal mengunggah foto profil" }
             isUploading = false
@@ -129,7 +203,7 @@ fun ProfileScreen(
             gender = gender,
             mobileNumber = mobileNumber,
             onBack = { page = PAGE_MENU },
-            onPickImage = { imagePickerLauncher.launch("image/*") },
+        onPickImage = { imagePickerLauncher.launch(arrayOf("image/*")) },
             onFullNameChange = { fullName = it },
             onDateOfBirthChange = { dateOfBirth = it },
             onGenderChange = { gender = it },
@@ -149,6 +223,7 @@ fun ProfileScreen(
     } else {
         ProfileMenu(
             user = user,
+            displayName = fullName,
             profileBitmap = profileBitmap,
             profileImageUrl = profileImageUrl,
             onBack = onBackClick,
@@ -194,6 +269,7 @@ fun ProfileScreen(
 @Composable
 private fun ProfileMenu(
     user: User?,
+    displayName: String,
     profileBitmap: Bitmap?,
     profileImageUrl: String?,
     onBack: () -> Unit,
@@ -202,6 +278,9 @@ private fun ProfileMenu(
     onShowAbout: () -> Unit,
     onLogout: () -> Unit
 ) {
+    val name = displayName.trim().ifBlank {
+        user?.email?.substringBefore("@")?.takeIf { it.isNotBlank() } ?: "Pengguna"
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -222,22 +301,32 @@ private fun ProfileMenu(
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ProfileAvatar(profileBitmap, 76.dp)
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("Mahasiswa AKSA", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(user?.email ?: "Memuat...", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    ProfileAvatar(profileBitmap, 64.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            user?.email ?: "Memuat...",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
                         Text(
                             if (profileImageUrl != null) "Profil aktif" else "Lengkapi profil Anda",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -246,14 +335,14 @@ private fun ProfileMenu(
             Text("Akun", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     ProfileMenuItem(Icons.Default.Person, "Profil Saya", "Kelola informasi profil", onOpenProfile)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     ProfileMenuItem(Icons.Default.Brightness6, "Mode Tampilan", "Terang, gelap, atau sesuai sistem", onOpenAppearance)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     ProfileMenuItem(Icons.Default.Info, "Tentang Aplikasi", "Informasi mengenai aplikasi AKSA", onShowAbout)
                 }
             }
@@ -283,7 +372,9 @@ private fun ProfileMenuItem(
     onClick: () -> Unit
 ) {
     ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
         leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
         headlineContent = { Text(title, fontWeight = FontWeight.SemiBold) },
         supportingContent = { Text(subtitle, style = MaterialTheme.typography.bodySmall) },

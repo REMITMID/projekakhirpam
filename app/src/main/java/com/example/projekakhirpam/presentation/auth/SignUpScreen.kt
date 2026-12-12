@@ -43,7 +43,10 @@ fun SignUpScreen(
 ) {
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    var confirmPasswordVisible by rememberSaveable { mutableStateOf(false) }
+    var validationError by rememberSaveable { mutableStateOf<String?>(null) }
     val authState by viewModel.authState.collectAsState()
     val colors = MaterialTheme.colorScheme
 
@@ -79,7 +82,10 @@ fun SignUpScreen(
 
         TextField(
             value = password,
-            onValueChange = { password = it },
+            onValueChange = {
+                password = it
+                validationError = null
+            },
             placeholder = { Text("Kata sandi") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -101,6 +107,52 @@ fun SignUpScreen(
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
         )
 
+        TextField(
+            value = confirmPassword,
+            onValueChange = {
+                confirmPassword = it
+                validationError = null
+            },
+            placeholder = { Text("Konfirmasi kata sandi") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(
+                    onClick = { confirmPasswordVisible = !confirmPasswordVisible },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Icon(
+                        imageVector = if (confirmPasswordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        contentDescription = if (confirmPasswordVisible) "Sembunyikan konfirmasi kata sandi" else "Tampilkan konfirmasi kata sandi",
+                        tint = colors.onSurfaceVariant
+                    )
+                }
+            },
+            singleLine = true,
+            isError = confirmPassword.isNotEmpty() && password != confirmPassword,
+            shape = RoundedCornerShape(28.dp),
+            colors = aksaAuthTextFieldColors(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        )
+
+        if (confirmPassword.isNotEmpty() && password != confirmPassword) {
+            Text(
+                "Konfirmasi kata sandi tidak sama.",
+                color = colors.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        validationError?.let { message ->
+            Text(
+                message,
+                color = colors.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         if (authState is AuthState.Error) {
             Text(
                 (authState as AuthState.Error).message,
@@ -111,7 +163,19 @@ fun SignUpScreen(
         }
 
         Button(
-            onClick = { viewModel.signUp(email.trim(), password) },
+            onClick = {
+                val error = when {
+                    email.isBlank() -> "Email wajib diisi."
+                    password.isBlank() -> "Kata sandi wajib diisi."
+                    confirmPassword.isBlank() -> "Konfirmasi kata sandi wajib diisi."
+                    password != confirmPassword -> "Konfirmasi kata sandi tidak sama."
+                    else -> null
+                }
+                validationError = error
+                if (error == null) {
+                    viewModel.signUp(email.trim(), password)
+                }
+            },
             enabled = authState !is AuthState.Loading,
             shape = RoundedCornerShape(28.dp),
             colors = ButtonDefaults.buttonColors(
