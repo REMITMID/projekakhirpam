@@ -1,36 +1,26 @@
 package com.example.projekakhirpam.presentation.koleksireferensi
 
-import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.projekakhirpam.domain.model.Referensi
-import com.example.projekakhirpam.presentation.theme.AksaPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -46,7 +36,6 @@ fun ReferensiDetailScreen(
     onNavigateToEdit: (Int) -> Unit,
     onOpenPdf: (url: String, title: String) -> Unit
 ) {
-    val context = LocalContext.current
     var referensi by remember { mutableStateOf<Referensi?>(null) }
     var isLoading by remember { mutableStateOf(true) }
 
@@ -58,20 +47,14 @@ fun ReferensiDetailScreen(
     }
 
     Scaffold(
-        containerColor = Color(0xFF121212),
         topBar = {
             TopAppBar(
-                title = { Text("Detail Referensi", fontWeight = FontWeight.Bold, color = Color.White) },
+                title = { Text("Detail Referensi", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali",
-                            tint = Color.White
-                        )
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali")
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF121212))
+                }
             )
         }
     ) { padding ->
@@ -81,17 +64,11 @@ fun ReferensiDetailScreen(
                 .padding(padding)
         ) {
             when {
-                isLoading -> CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center),
-                    color = AksaPalette.AksaYellow
-                )
-
+                isLoading -> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 referensi == null -> Text(
                     text = "Data referensi tidak ditemukan",
-                    color = Color(0xFFA0A0A0),
                     modifier = Modifier.align(Alignment.Center)
                 )
-
                 else -> {
                     val item = referensi!!
                     Column(
@@ -99,261 +76,99 @@ fun ReferensiDetailScreen(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                             .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        // BADGES (CATEGORY & YEAR)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (item.kategori.isNotBlank()) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF2C2710))
-                                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                                ) {
-                                    Text(
-                                        text = item.kategori,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = AksaPalette.AksaYellow
-                                    )
-                                }
-                            }
+                        Text(text = item.judul, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        HorizontalDivider()
 
-                            if (item.tahunTerbit.isNotBlank()) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(Color(0xFF262626))
-                                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                                ) {
-                                    Text(
-                                        text = item.tahunTerbit,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        color = Color.White
-                                    )
-                                }
-                            }
-                        }
+                        DetailRow(label = "Penulis", value = item.penulis.ifBlank { "-" })
+                        DetailRow(label = "Tahun Terbit", value = item.tahunTerbit.ifBlank { "-" })
+                        DetailRow(label = "Kategori", value = item.kategori.ifBlank { "-" })
+                        DetailRow(label = "URL Referensi", value = item.urlReferensi.ifBlank { "-" })
 
-                        // TITLE & AUTHOR
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = item.judul,
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                            Text(
-                                text = "Penulis ${item.penulis}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color(0xFFA0A0A0)
-                            )
-                        }
-
-                        // URL LINK CARD
-                        if (item.urlReferensi.isNotBlank()) {
+                        if (item.catatan.isNotBlank()) {
+                            Text(text = "Catatan:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2A2A))
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                             ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color(0xFF2C2812)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Link,
-                                            contentDescription = "Link",
-                                            tint = AksaPalette.AksaYellow,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Text(
-                                            text = "URL Referensi",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFFA0A0A0)
-                                        )
-                                        Text(
-                                            text = item.urlReferensi,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = Color.White,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-
-                                    Button(
-                                        onClick = {
-                                            try {
-                                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(item.urlReferensi))
-                                                context.startActivity(intent)
-                                            } catch (_: Exception) {}
-                                        },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = AksaPalette.AksaYellow,
-                                            contentColor = Color.Black
-                                        ),
-                                        shape = CircleShape,
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                                    ) {
-                                        Text("Buka", fontWeight = FontWeight.Bold)
-                                    }
-                                }
+                                Text(
+                                    text = item.catatan,
+                                    modifier = Modifier.padding(12.dp),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                             }
                         }
 
-                        // PDF FILE CARD
+                        // TAMPILKAN FILE PDF LANGSUNG DI HALAMAN DETAIL
                         if (!item.fileUrl.isNullOrBlank()) {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2A2A))
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(44.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(Color(0xFF2C2812)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Description,
-                                            contentDescription = "PDF",
-                                            tint = AksaPalette.AksaYellow,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                    }
-
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Text(
-                                            text = "${item.judul}.pdf",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "PDF",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFFA0A0A0)
-                                        )
-                                    }
-
-                                    Button(
-                                        onClick = { onOpenPdf(item.fileUrl, item.judul) },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = Color(0xFF383210),
-                                            contentColor = AksaPalette.AksaYellow
-                                        ),
-                                        shape = CircleShape,
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
-                                    ) {
-                                        Text("Lihat", fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-
-                            // EMBEDDED PDF RENDERER
+                            Spacer(modifier = Modifier.height(4.dp))
                             EmbeddedPdfViewer(
                                 pdfUrl = item.fileUrl,
                                 onExpandPdf = { onOpenPdf(item.fileUrl, item.judul) }
                             )
                         }
 
-                        // CATATAN SECTION
-                        if (item.catatan.isNotBlank()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(
-                                    text = "Catatan",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2A2A))
-                                ) {
-                                    Text(
-                                        text = item.catatan,
-                                        modifier = Modifier.padding(16.dp),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Color(0xFFDDDDDD)
-                                    )
-                                }
-                            }
-                        }
+                        Spacer(modifier = Modifier.weight(1f, fill = false))
+                        Spacer(modifier = Modifier.height(24.dp))
 
-                        Spacer(modifier = Modifier.height(20.dp))
+                        var showDeleteDialog by remember { mutableStateOf(false) }
 
-                        // BOTTOM EDIT & DELETE BUTTONS
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Button(
-                                onClick = { onNavigateToEdit(referensiId) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp),
-                                shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = AksaPalette.AksaYellow,
-                                    contentColor = Color.Black
-                                )
-                            ) {
-                                Text("Edit", fontWeight = FontWeight.Bold)
-                            }
-
                             OutlinedButton(
-                                onClick = {
-                                    viewModel.hapusReferensi(referensiId)
-                                    onNavigateBack()
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp),
-                                shape = CircleShape,
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF5252)),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF5252))
+                                onClick = { onNavigateToEdit(referensiId) },
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Text("Hapus", fontWeight = FontWeight.Bold)
+                                Text("Edit")
                             }
+                            Button(
+                                onClick = { showDeleteDialog = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Hapus")
+                            }
+                        }
+
+                        if (showDeleteDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showDeleteDialog = false },
+                                title = { Text("Hapus Referensi?") },
+                                text = { Text("Referensi \"${item.judul}\" akan dihapus permanen. Aksi ini tidak dapat dibatalkan.") },
+                                confirmButton = {
+                                    Button(
+                                        onClick = {
+                                            showDeleteDialog = false
+                                            viewModel.hapusReferensi(referensiId)
+                                            onNavigateBack()
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                    ) {
+                                        Text("Hapus", color = androidx.compose.ui.graphics.Color.White)
+                                    }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showDeleteDialog = false }) {
+                                        Text("Batal")
+                                    }
+                                }
+                            )
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text = value, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -421,9 +236,8 @@ private fun EmbeddedPdfViewer(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1E1E)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2A2A2A))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
             modifier = Modifier
@@ -443,28 +257,26 @@ private fun EmbeddedPdfViewer(
                     Icon(
                         imageVector = Icons.Default.PictureAsPdf,
                         contentDescription = "File PDF",
-                        tint = AksaPalette.AksaYellow
+                        tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = "Dokumen PDF Terlampir",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        fontWeight = FontWeight.Bold
                     )
                 }
                 TextButton(onClick = onExpandPdf) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                         contentDescription = null,
-                        tint = AksaPalette.AksaYellow,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Layar Penuh", color = AksaPalette.AksaYellow)
+                    Text("Layar Penuh")
                 }
             }
 
-            HorizontalDivider(color = Color(0xFF2A2A2A))
+            HorizontalDivider()
 
             when {
                 isLoading -> Box(
@@ -477,8 +289,8 @@ private fun EmbeddedPdfViewer(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(32.dp), color = AksaPalette.AksaYellow)
-                        Text("Memuat tampilan PDF...", style = MaterialTheme.typography.bodySmall, color = Color(0xFFA0A0A0))
+                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
+                        Text("Memuat tampilan PDF...", style = MaterialTheme.typography.bodySmall)
                     }
                 }
 
@@ -495,7 +307,6 @@ private fun EmbeddedPdfViewer(
                     pageBitmaps.forEachIndexed { index, bitmap ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
                             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -508,7 +319,7 @@ private fun EmbeddedPdfViewer(
                                     text = "Halaman ${index + 1} dari ${pageBitmaps.size}",
                                     style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(6.dp),
-                                    color = Color(0xFFA0A0A0)
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }

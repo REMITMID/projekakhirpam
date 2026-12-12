@@ -10,16 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class CatatanUiState(
-    val semester: Int = 1,
-    val mataKuliah: List<MataKuliahCatatan> = emptyList(),
-    val semesterMataKuliahMap: Map<Int, List<MataKuliahCatatan>> = emptyMap(),
-    val pertemuan: List<PertemuanCatatan> = emptyList(),
-    val catatan: List<CatatanAkademik> = emptyList(),
-    val loading: Boolean = false,
-    val error: String? = null
-)
-
 class CatatanViewModel(
     private val repo: CatatanRepository
 ) : ViewModel() {
@@ -66,10 +56,9 @@ class CatatanViewModel(
     }
 
     fun loadAllSemestersMataKuliah(maxSem: Int) = task {
-        val map = mutableMapOf<Int, List<MataKuliahCatatan>>()
-        for (sem in 1..maxSem) {
-            map[sem] = repo.mataKuliah(sem)
-        }
+        val map = repo.semuaMataKuliah()
+            .filter { it.semester in 1..maxSem }
+            .groupBy { it.semester }
         _ui.value = _ui.value.copy(semesterMataKuliahMap = map)
     }
 
@@ -285,5 +274,9 @@ class CatatanViewModel(
 
     fun bersihkanError() {
         _ui.value = _ui.value.copy(error = null)
+    }
+
+    fun tampilkanError(message: String) {
+        _ui.value = _ui.value.copy(error = message)
     }
 }

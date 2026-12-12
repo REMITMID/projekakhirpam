@@ -25,6 +25,8 @@ class DemoAuthRepository : AuthRepository {
 
     override suspend fun signUp(email: String, pass: String): Result<User> = login(email, pass)
     override suspend fun getCurrentUser(): User? = signedInUser
+    override suspend fun uploadProfileImage(bytes: ByteArray, fileExtension: String): Result<String> =
+        Result.success("https://example.com/demo-profile.$fileExtension")
     override suspend fun logout(): Result<Unit> {
         signedInUser = null
         return Result.success(Unit)
@@ -64,6 +66,9 @@ class DemoReferensiRepository : ReferensiRepository {
     )
 
     override suspend fun getSemuaReferensi(): Flow<List<Referensi>> = items.asStateFlow()
+    override suspend fun getReferensiByMataKuliah(mataKuliahId: String): List<Referensi> {
+        return items.value.filter { it.mataKuliahId == mataKuliahId }
+    }
     override suspend fun getReferensiById(id: Int): Referensi? = items.value.find { it.id == id }
     override suspend fun tambahReferensi(referensi: Referensi) {
         val nextId = (items.value.maxOfOrNull { it.id } ?: 0) + 1
@@ -78,6 +83,10 @@ class DemoReferensiRepository : ReferensiRepository {
     override suspend fun uploadPdfFile(bytes: ByteArray, fileName: String): String {
         return "https://example.com/demo_$fileName"
     }
+    override suspend fun mataKuliah(semester: Int): List<MataKuliahCatatan> = emptyList()
+    override suspend fun tambahMataKuliah(semester: Int, nama: String) {}
+    override suspend fun updateMataKuliah(id: String, nama: String) {}
+    override suspend fun hapusMataKuliah(id: String) {}
 }
 
 class DemoCatatanRepository : CatatanRepository {
@@ -97,6 +106,7 @@ class DemoCatatanRepository : CatatanRepository {
         CatatanAkademik("demo-note-3", "demo-meeting-3", "Dasar Relasi", "Relasi tabel mencakup one-to-one, one-to-many, dan many-to-many.")
     )
 
+    override suspend fun semuaMataKuliah() = mataKuliah.toList()
     override suspend fun mataKuliah(semester: Int) = mataKuliah.filter { it.semester == semester }
     override suspend fun tambahMataKuliah(semester: Int, nama: String) {
         mataKuliah.add(MataKuliahCatatan(UUID.randomUUID().toString(), semester, nama.trim()))

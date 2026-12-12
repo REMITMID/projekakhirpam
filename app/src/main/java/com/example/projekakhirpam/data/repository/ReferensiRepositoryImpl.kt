@@ -1,9 +1,13 @@
 package com.example.projekakhirpam.data.repository
 
+import com.example.projekakhirpam.data.model.MataKuliahDto
+import com.example.projekakhirpam.data.model.MataKuliahInsert
+import com.example.projekakhirpam.domain.model.MataKuliahCatatan
 import com.example.projekakhirpam.domain.model.Referensi
 import com.example.projekakhirpam.domain.repository.ReferensiRepository
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.storage.storage
@@ -15,6 +19,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 private data class ReferensiInsertDto(
     @SerialName("user_id") val userId: String,
+    @SerialName("mata_kuliah_id") val mataKuliahId: String?,
     @SerialName("judul") val judul: String,
     @SerialName("penulis") val penulis: String,
     @SerialName("tahun_terbit") val tahunTerbit: String,
@@ -27,6 +32,7 @@ private data class ReferensiInsertDto(
 @Serializable
 private data class ReferensiInsertDtoWithoutFileUrl(
     @SerialName("user_id") val userId: String,
+    @SerialName("mata_kuliah_id") val mataKuliahId: String?,
     @SerialName("judul") val judul: String,
     @SerialName("penulis") val penulis: String,
     @SerialName("tahun_terbit") val tahunTerbit: String,
@@ -68,6 +74,17 @@ class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiR
         emit(referensiList)
     }
 
+    override suspend fun getReferensiByMataKuliah(mataKuliahId: String): List<Referensi> {
+        val userId = getUserId()
+        return table.select {
+            filter {
+                eq("user_id", userId)
+                eq("mata_kuliah_id", mataKuliahId)
+            }
+            order("created_at", Order.DESCENDING)
+        }.decodeList<Referensi>()
+    }
+
     override suspend fun getReferensiById(id: Int): Referensi? {
         val userId = getUserId()
         return table.select {
@@ -80,9 +97,11 @@ class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiR
 
     override suspend fun tambahReferensi(referensi: Referensi) {
         val userId = getUserId()
+        val mkId = referensi.mataKuliahId.ifBlank { null }
         try {
             val dto = ReferensiInsertDto(
                 userId = userId,
+                mataKuliahId = mkId,
                 judul = referensi.judul,
                 penulis = referensi.penulis,
                 tahunTerbit = referensi.tahunTerbit,
@@ -93,9 +112,10 @@ class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiR
             )
             table.insert(dto)
         } catch (e: Exception) {
-            if (e.message?.contains("file_url") == true) {
+            if (e.message?.contains("file_url") == true || e.message?.contains("mata_kuliah_id") == true) {
                 val fallbackDto = ReferensiInsertDtoWithoutFileUrl(
                     userId = userId,
+                    mataKuliahId = mkId,
                     judul = referensi.judul,
                     penulis = referensi.penulis,
                     tahunTerbit = referensi.tahunTerbit,
@@ -129,5 +149,56 @@ class ReferensiRepositoryImpl(private val supabase: SupabaseClient) : ReferensiR
                 eq("user_id", userId)
             }
         }
+    }
+
+    // Mata Kuliah methods
+    override suspend fun mataKuliah(semester: Int): List<MataKuliahCatatan> {
+        val userId = getUserId()
+        return supabase.from("mata_kuliah")
+            .select {
+                filter {
+                    eq("user_id", userId)
+                    eq("semester", semester)
+                }
+                order("nama", Order.ASCENDING)
+            }
+            .decodeList<MataKuliahDto>()
+            .map { it.toDomain() }
+    }
+
+    override suspend fun tambahMataKuliah(semester: Int, nama: String) {
+        val userId = getUserId()
+        supabase.from("mata_kuliah")
+            .insert(
+                MataKuliahInsert(
+                    userId = userId,
+                    semester = semester,
+                    nama = nama.trim()
+                )
+            )
+    }
+
+    override suspend fun updateMataKuliah(id: String, nama: String) {
+        val userId = getUserId()
+        supabase.from("mata_kuliah")
+            .update(
+                mapOf("nama" to nama.trim())
+            ) {
+                filter {
+                    eq("id", id)
+                    eq("user_id", userId)
+                }
+            }
+    }
+
+    override suspend fun hapusMataKuliah(id: String) {
+        val userId = getUserId()
+        supabase.from("mata_kuliah")
+            .delete {
+                filter {
+                    eq("id", id)
+                    eq("user_id", userId)
+                }
+            }
     }
 }
